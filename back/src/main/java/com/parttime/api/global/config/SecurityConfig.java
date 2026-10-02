@@ -2,6 +2,7 @@ package com.parttime.api.global.config;
 
 import com.parttime.api.global.jwt.JwtFilter;
 import com.parttime.api.global.jwt.JwtProvider;
+import com.parttime.api.global.logging.RequestLoggingFilter;
 import com.parttime.api.global.security.ClientIpResolver;
 import com.parttime.api.global.security.LoginAttemptService;
 import com.parttime.api.global.security.LoginRateLimitFilter;
@@ -70,6 +71,8 @@ public class SecurityConfig {
                 new LoginRateLimitFilter(loginAttemptService, clientIpResolver),
                 JwtFilter.class
             )
+            // JwtFilter 뒤에 걸어서 userId가 SecurityContext에 세팅된 뒤에 로그를 남긴다.
+            .addFilterAfter(new RequestLoggingFilter(), JwtFilter.class)
             .build();
     }
 
