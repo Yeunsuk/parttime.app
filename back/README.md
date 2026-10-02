@@ -109,6 +109,10 @@ Spring Boot 진입점. `main()`에서 JVM 기본 타임존을 `Asia/Seoul`로 �
 - `JwtProvider.java` — access/refresh 토큰 발급·검증, 클레임(userId/role/type) 추출
 - `JwtFilter.java` — `Authorization: Bearer` 헤더의 access 토큰을 검증해 `SecurityContextHolder`에 인증 정보(principal=userId) 세팅. refresh 토큰은 여기서 거부됨
 
+### `global/logging`
+
+- `RequestLoggingFilter.java` — `/api/**` 호출마다 `method`/경로/상태코드/소요시간(ms)/`userId`를 INFO 레벨로 로그에 남김 (`[API] GET /api/workplaces/1/records?year=... -> 200 (42ms) user=3`). `SecurityConfig`에서 `JwtFilter` 바로 뒤에 걸려있어 인증 정보가 세팅된 뒤에 userId를 읽음. 별도 저장소 없이 로그로만 남음(재배포/재시작하면 사라짐)
+
 ### `global/response`
 
 - `ApiResponse.java` — 모든 컨트롤러 응답을 `{success, data, message}` 형태로 감싸는 공통 래퍼. 컨트롤러는 이걸로 감싸서 반환하고, 프론트(Dio 인터셉터)는 이 봉투를 한 곳에서 벗겨냄
