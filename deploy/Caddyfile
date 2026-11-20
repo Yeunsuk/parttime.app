@@ -1,0 +1,9 @@
+# 도메인은 .env의 DOMAIN에서 온다. 인증서(Let's Encrypt)는 Caddy가 자동으로 발급/갱신하고,
+# 80 -> 443 리다이렉트도 자동이다. 발급하려면 이 도메인의 A 레코드가 서버 IP를 가리키고
+# 80/443이 열려 있어야 한다.
+# reverse_proxy가 X-Forwarded-For를 실제 클라이언트 IP로 채워주므로 로그인 실패 IP 차단
+# (ClientIpResolver)이 그대로 동작한다.
+{$DOMAIN} {
+	encode zstd gzip
+	reverse_proxy app:8080
+}

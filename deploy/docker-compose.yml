@@ -1,0 +1,77 @@
+# 서버 한 대(메모리 1GB)에서 앱 + DB + HTTPS 프록시를 같이 돌리는 구성.
+# 도메인/이미지 경로/비밀값은 전부 같은 디렉터리의 .env에서 읽는다 — 레포에는 값이 없다.
+# CI(deploy.yml)가 이 파일과 Caddyfile을 서버로 올리고 `docker compose up -d`를 실행한다.
+services:
+  db:
+    image: postgres:16
+    restart: unless-stopped
+    mem_limit: 256m
+    environment:
+      POSTGRES_DB: ${DB_NAME:?DB_NAME is required}
+      POSTGRES_USER: ${DB_USER:?DB_USER is required}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD is required}
+    # 1GB 서버용으로 기본값(shared_buffers 128MB, max_connections 100)보다 줄인다.
+    command:
+      - postgres
+      - -c
+      - shared_buffers=64MB
+      - -c
+      - max_connections=30
+      - -c
+      - work_mem=2MB
+      - -c
+      - maintenance_work_mem=32MB
+      - -c
+      - effective_cache_size=192MB
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    logging: &logging
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  app:
+    image: ${IMAGE:?IMAGE is required}
+    restart: unless-stopped
+    mem_limit: 512m
+    env_file: .env
+    environment:
+      DB_HOST: db
+      # 힙 256MB + 메타스페이스/스레드/네이티브 여유를 합쳐 컨테이너 한도(512MB) 안에 들어오게 잡았다.
+      # 느린 CPU(1/8 OCPU)라 C2 JIT은 끄고(TieredStopAtLevel=1) 직렬 GC를 쓴다. .env의 JAVA_OPTS로 덮어쓸 수 있다.
+      JAVA_OPTS: ${JAVA_OPTS:--Xmx256m -Xms64m -XX:MaxMetaspaceSize=128m -XX:+UseSerialGC -XX:TieredStopAtLevel=1 -Xss512k}
+      # 약한 CPU에서 요청마다 SQL 출력/보안 DEBUG 로그를 찍는 비용을 없앤다 (application.yml 값을 덮어씀).
+      SPRING_JPA_SHOW_SQL: "false"
+      LOGGING_LEVEL_ORG_SPRINGFRAMEWORK_SECURITY: INFO
+    depends_on:
+      db:
+        condition: service_healthy
+    logging: *logging
+
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    mem_limit: 64m
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      DOMAIN: ${DOMAIN:?DOMAIN is required}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      - app
+    logging: *logging
+
+volumes:
+  pgdata:
+  caddy_data:
+  caddy_config:
