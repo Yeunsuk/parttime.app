@@ -21,10 +21,14 @@ jobs:
             exit 1
           fi
 
+      # 버전을 고정한다 — `channel: stable`만 두면 매번 그날의 최신 stable을 받아서, 새 버전이
+      # 나오는 날 pubspec.lock과 충돌해 갑자기 빌드가 깨진다(3.50.1에서 freezed/riverpod_lint
+      # 해석 실패). 올릴 때는 로컬에서 같은 버전으로 pub get/빌드를 확인한 뒤 이 값을 같이 바꾼다.
       - name: Set up Flutter
         uses: subosito/flutter-action@v2
         with:
           channel: stable
+          flutter-version: '3.44.4'
 
       - name: Build Flutter web
         working-directory: front
