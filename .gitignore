@@ -9,3 +9,6 @@ Thumbs.db
 .idea/
 build-web-for-api.sh
 CLAUDE.md
+
+# 서버에서 쓰는 배포 설정(비밀값) — 로컬에 복사본을 만들더라도 커밋하지 않는다.
+deploy/.env

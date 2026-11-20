@@ -11,7 +11,7 @@
 | `back/` | Spring Boot 백엔드 (Java 21, Gradle Kotlin DSL) | [back/README.md](back/README.md) |
 | `front/` | Flutter 프론트 (web/Android/iOS/desktop) | [front/README.md](front/README.md) |
 
-API 전체 목록은 [API.md](API.md), 배포 파이프라인(GitHub Actions → GHCR → self-hosted runner)은 [DEPLOY.md](DEPLOY.md) 참고.
+API 전체 목록은 [API.md](API.md), 배포 파이프라인(GitHub Actions → GHCR → SSH + docker compose)은 [DEPLOY.md](DEPLOY.md) 참고.
 
 ## 빠른 시작 (로컬 개발)
 
@@ -27,7 +27,7 @@ cd front && flutter pub get && flutter run
 
 - **백엔드**: Spring Boot, Spring Security(JWT, stateless), Spring Data JPA, PostgreSQL
 - **프론트**: Flutter, Riverpod(코드젠), go_router, Dio, freezed
-- **배포**: GitHub Actions → Docker 이미지 빌드 → GHCR → self-hosted runner가 서버에서 pull/재기동
+- **배포**: GitHub Actions → Docker 이미지 빌드 → GHCR → SSH로 서버에 접속해 `docker compose`(Caddy + 앱 + Postgres)로 재기동
 
 ## License
 

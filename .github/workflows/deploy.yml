@@ -67,7 +67,42 @@ jobs:
 
   deploy:
     needs: build-and-push
-    runs-on: self-hosted
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
     steps:
-      - name: Pull and restart container
-        run: ~/parttime.app/deploy-from-registry.sh
+      - name: Checkout deploy files
+        uses: actions/checkout@v6
+        with:
+          sparse-checkout: deploy
+
+      - name: Require deploy secrets
+        env:
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+          DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
+          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          DEPLOY_KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+        run: |
+          for name in DEPLOY_HOST DEPLOY_USER DEPLOY_SSH_KEY DEPLOY_KNOWN_HOSTS; do
+            if [ -z "${!name}" ]; then
+              echo "::error::$name secret not set — refusing to deploy. Settings > Secrets and variables > Actions > New repository secret."
+              exit 1
+            fi
+          done
+
+      # 서버에는 git도 러너도 없다 — compose 파일만 올리고 새 이미지를 pull해서 재기동한다.
+      # known_hosts를 시크릿으로 고정해두기 때문에 첫 접속이라도 중간자 공격에 속지 않는다.
+      - name: Upload deploy files and restart
+        env:
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+          DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
+          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          DEPLOY_KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+        run: |
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$DEPLOY_SSH_KEY" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          printf '%s\n' "$DEPLOY_KNOWN_HOSTS" > ~/.ssh/known_hosts
+          SSH_OPTS="-i $HOME/.ssh/deploy_key -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes"
+          scp $SSH_OPTS deploy/docker-compose.yml deploy/Caddyfile "$DEPLOY_USER@$DEPLOY_HOST:app/"
+          ssh $SSH_OPTS "$DEPLOY_USER@$DEPLOY_HOST" 'cd app && docker compose pull app && docker compose up -d --remove-orphans && docker image prune -f'
