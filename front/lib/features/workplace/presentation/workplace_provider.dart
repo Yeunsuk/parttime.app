@@ -25,15 +25,6 @@ class MyWorkplaces extends _$MyWorkplaces {
     });
   }
 
-  Future<void> join(String inviteCode) async {
-    state = const AsyncLoading();
-    state = await AsyncValue.guard(() async {
-      final repo = ref.read(workplaceRepositoryProvider);
-      await repo.join(inviteCode);
-      return repo.getMyWorkplaces();
-    });
-  }
-
   Future<void> updateMemberLimit(int workplaceId, int memberLimit) async {
     state = const AsyncLoading();
     state = await AsyncValue.guard(() async {

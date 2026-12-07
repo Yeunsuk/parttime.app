@@ -3,7 +3,6 @@ package com.parttime.api.domain.workplace.service;
 import com.parttime.api.domain.auth.repository.UserRepository;
 import com.parttime.api.domain.workplace.dto.AddMemberRequest;
 import com.parttime.api.domain.workplace.dto.CreateWorkplaceRequest;
-import com.parttime.api.domain.workplace.dto.JoinWorkplaceRequest;
 import com.parttime.api.domain.workplace.dto.UpdateDefaultTimeRequest;
 import com.parttime.api.domain.workplace.dto.UpdateDisabledHoursRequest;
 import com.parttime.api.domain.workplace.dto.UpdateEnabledMinutesRequest;
@@ -40,21 +39,15 @@ public class WorkplaceService {
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
 
-    // 사장이 직접 추가한 직원 계정이 새로 생성될 때 부여하는 기본 비밀번호 (본인이 나중에 로그인해서 바꿀 수 있음)
-    private static final String DEFAULT_NEW_MEMBER_PASSWORD = "1234";
-
     // 근무지 생성 (사장)
     @Transactional
     public WorkplaceResponse create(Long ownerId, CreateWorkplaceRequest req) {
         User owner = userRepository.findById(ownerId)
             .orElseThrow(() -> new BusinessException(ErrorCode.USER_NOT_FOUND));
 
-        String inviteCode = generateUniqueCode();
-
         Workplace workplace = Workplace.builder()
             .owner(owner)
             .name(req.getName())
-            .inviteCode(inviteCode)
             .hourlyWage(req.getHourlyWage())
             .build();
 
@@ -62,49 +55,12 @@ public class WorkplaceService {
         return new WorkplaceResponse(workplace);
     }
 
-    // 초대코드로 참가 (알바생)
-    @Transactional
-    public WorkplaceResponse join(Long workerId, JoinWorkplaceRequest req) {
-        Workplace workplace = workplaceRepository.findByInviteCode(req.getInviteCode())
-            .orElseThrow(() -> new BusinessException(ErrorCode.INVALID_INVITE_CODE));
-
-        User worker = userRepository.findById(workerId)
-            .orElseThrow(() -> new BusinessException(ErrorCode.USER_NOT_FOUND));
-
-        if (workplaceMemberRepository.existsByWorkplaceIdAndWorkerId(
-                workplace.getId(), workerId)) {
-            return new WorkplaceResponse(workplace); // 이미 참가된 경우 그냥 반환
-        }
-
-        long currentCount = workplaceMemberRepository.countByWorkplaceId(workplace.getId());
-        if (currentCount >= workplace.getMemberLimitOrDefault()) {
-            throw new BusinessException(ErrorCode.WORKPLACE_MEMBER_LIMIT_EXCEEDED);
-        }
-
-        WorkplaceMember member = WorkplaceMember.builder()
-            .workplace(workplace)
-            .worker(worker)
-            .build();
-
-        workplaceMemberRepository.save(member);
-        return new WorkplaceResponse(workplace);
-    }
-
-    // 내 근무지 목록 조회
+    // 내 근무지 목록 조회 (사장: 내가 만든 근무지)
     @Transactional(readOnly = true)
-    public List<WorkplaceResponse> getMyWorkplaces(Long userId, String role) {
-        if (role.equals("OWNER")) {
-            // 사장: 내가 만든 근무지
-            return workplaceRepository.findAll().stream()
-                .filter(w -> w.getOwner().getId().equals(userId))
-                .map(WorkplaceResponse::new)
-                .toList();
-        } else {
-            // 알바생: 참가한 근무지
-            return workplaceMemberRepository.findByWorkerId(userId).stream()
-                .map(m -> new WorkplaceResponse(m.getWorkplace()))
-                .toList();
-        }
+    public List<WorkplaceResponse> getMyWorkplaces(Long ownerId) {
+        return workplaceRepository.findByOwnerId(ownerId).stream()
+            .map(WorkplaceResponse::new)
+            .toList();
     }
 
     // 근무지 소속 근로자 목록 (사장 전용, 예: 근로자별 달력 색상 설정 화면에서 사용)
@@ -159,8 +115,9 @@ public class WorkplaceService {
         return new WorkplaceResponse(workplace);
     }
 
-    // 직원 추가 (사장 전용). 아이디가 이미 가입되어 있으면 그 계정을 추가하고,
-    // 없으면 기본 비밀번호로 새 WORKER 계정을 만들어 추가한다.
+    // 직원 추가 (사장 전용). 아이디가 이미 있으면 그 계정을 추가하고, 없으면 새 WORKER 계정을
+    // 만들어 추가한다. 직원은 로그인하지 않으므로(로그인/토큰 모두 OWNER만 허용) 비밀번호는
+    // 아무도 모르는 무작위 값으로 채운다 — 소스에 고정 비밀번호를 남기지 않기 위함이다.
     @Transactional
     public WorkerResponse addMember(Long ownerId, Long workplaceId, AddMemberRequest req) {
         Workplace workplace = getOwnedWorkplace(ownerId, workplaceId);
@@ -174,7 +131,7 @@ public class WorkplaceService {
             })
             .orElseGet(() -> userRepository.save(User.builder()
                 .email(req.getEmail())
-                .password(passwordEncoder.encode(DEFAULT_NEW_MEMBER_PASSWORD))
+                .password(passwordEncoder.encode(UUID.randomUUID().toString()))
                 .name(req.getEmail())
                 .role(User.Role.WORKER)
                 .build()));
@@ -278,13 +235,5 @@ public class WorkplaceService {
             throw new BusinessException(ErrorCode.ACCESS_DENIED);
         }
         return workplace;
-    }
-
-    private String generateUniqueCode() {
-        String code;
-        do {
-            code = UUID.randomUUID().toString().replace("-", "").substring(0, 6).toUpperCase();
-        } while (workplaceRepository.existsByInviteCode(code));
-        return code;
     }
 }

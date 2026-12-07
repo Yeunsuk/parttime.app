@@ -21,11 +21,11 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
   }
 
   Future<void> _navigate() async {
-    // 세션 복원(토큰 검증 + 필요 시 리프레시)은 네트워크 상황에 따라
-    // 1초보다 오래 걸릴 수 있으므로, 둘 중 더 오래 걸리는 쪽을 기다린다.
+    // 세션 복원(토큰 검증 + 필요 시 리프레시)이 끝나는 대로 넘어간다. 0.3초 최소 대기는
+    // 로딩 화면이 한두 프레임만 번쩍이고 사라지지 않게 하는 용도일 뿐이라 길게 잡지 않는다.
     final results = await Future.wait([
       _resolveUser(),
-      Future.delayed(const Duration(seconds: 1)),
+      Future.delayed(const Duration(milliseconds: 300)),
     ]);
     if (!mounted) return;
 
@@ -33,18 +33,18 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
     if (user == null) {
       context.go('/login');
     } else {
-      context.go(user.role == 'OWNER' ? '/owner/home' : '/worker/home');
+      context.go('/owner/home');
     }
   }
 
   Future<UserModel?> _resolveUser() async {
     try {
       final user = await ref.read(authStateProvider.future);
-      // 역할을 알게 된 즉시 그 역할의 첫 화면 코드를 받아둔다 — 최소 1초 로딩 화면이
-      // 어차피 떠 있으므로 그 시간에 겹쳐서 받으면 화면 전환 시 추가 대기가 없다.
+      // 로그인된 걸 알게 된 즉시 사장 화면 코드를 받아둔다 — 로딩 화면에서 받아두면
+      // 화면 전환 직후 스피너가 한 번 더 뜨지 않는다.
       // 실패해도 무시: 실제 화면 진입 시 DeferredScreen이 다시 시도한다.
       if (user != null) {
-        await preloadLanding(user.role).catchError((_) {});
+        await preloadLanding().catchError((_) {});
       }
       return user;
     } catch (_) {

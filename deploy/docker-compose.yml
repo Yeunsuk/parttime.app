@@ -54,6 +54,29 @@ services:
         condition: service_healthy
     logging: *logging
 
+  # 하루 한 번 DB를 덤프해 서버의 ./backups/에 일주일치(7개)를 보관한다 (backup.sh 참고).
+  backup:
+    image: postgres:16
+    restart: unless-stopped
+    init: true
+    mem_limit: 128m
+    entrypoint: ["bash", "/usr/local/bin/backup.sh"]
+    environment:
+      PGHOST: db
+      PGDATABASE: ${DB_NAME:?DB_NAME is required}
+      PGUSER: ${DB_USER:?DB_USER is required}
+      PGPASSWORD: ${DB_PASSWORD:?DB_PASSWORD is required}
+      TZ: Asia/Seoul
+      BACKUP_HOUR: "4"
+      BACKUP_KEEP: "7"
+    volumes:
+      - ./backup.sh:/usr/local/bin/backup.sh:ro
+      - ./backups:/backups
+    depends_on:
+      db:
+        condition: service_healthy
+    logging: *logging
+
   caddy:
     image: caddy:2
     restart: unless-stopped

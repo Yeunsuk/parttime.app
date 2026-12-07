@@ -8,9 +8,9 @@ import org.springframework.data.jpa.domain.support.AuditingEntityListener;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 
-// 근무지 활동 로그 (출퇴근/근무기록 추가·수정). WorkRecord는 "현재 상태"만 갖고 있어서
+// 근무지 활동 로그 (사장의 근무기록 추가·수정·삭제). WorkRecord는 "현재 상태"만 갖고 있어서
 // 나중에 수정되면 이전 값이 사라지므로, 무슨 일이 언제 있었는지 지우지 않고 쌓아두는 이력이다.
-// WorkRecord가 나중에 삭제되더라도(예: 30분 미만 근무) 로그는 그대로 남아야 하므로
+// WorkRecord가 나중에 삭제되더라도 로그는 그대로 남아야 하므로
 // workRecord를 외래키로 강하게 물지 않고 id만 참조로 남긴다.
 @Entity
 @Table(name = "work_logs")
@@ -31,7 +31,7 @@ public class WorkLog {
     @JoinColumn(name = "worker_id", nullable = false)
     private User worker;
 
-    // 이 이벤트를 발생시킨 사람: 출퇴근은 근로자 본인, 근무기록 추가/수정은 사장
+    // 이 이벤트를 발생시킨 사람 (근무기록을 추가/수정/삭제한 사장)
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "actor_id", nullable = false)
     private User actor;
@@ -54,7 +54,9 @@ public class WorkLog {
     @CreatedDate
     private LocalDateTime createdAt;
 
-    public enum Action { CLOCK_IN, CLOCK_OUT, RECORD_ADDED, RECORD_MODIFIED, RECORD_DELETED }
+    // 예전에 있던 CLOCK_IN/CLOCK_OUT(직원 셀프 출퇴근)은 기능과 함께 없앴다. DB에 그 값의 옛 행이
+    // 남아 있어도 아래 레포지토리 조회는 전부 action을 RECORD_*로 좁혀서 읽으므로 영향이 없다.
+    public enum Action { RECORD_ADDED, RECORD_MODIFIED, RECORD_DELETED }
 
     @Builder
     public WorkLog(Workplace workplace, User worker, User actor, Long workRecordId,

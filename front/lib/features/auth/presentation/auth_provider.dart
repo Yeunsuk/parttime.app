@@ -42,13 +42,13 @@ class AuthState extends _$AuthState {
     });
   }
 
-  Future<void> signup(String email, String password, String name, String role,
-      [String? ownerAuthCode]) async {
+  Future<void> signup(
+      String email, String password, String name, String ownerAuthCode) async {
     state = const AsyncLoading();
     state = await AsyncValue.guard(() async {
       final result = await ref
           .read(authRepositoryProvider)
-          .signup(email, password, name, role, ownerAuthCode);
+          .signup(email, password, name, ownerAuthCode);
       ref.read(initialWorkplacesProvider).seed(result.workplaces);
       return result.user;
     });

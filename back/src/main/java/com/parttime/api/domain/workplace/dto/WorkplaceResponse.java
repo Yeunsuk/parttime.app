@@ -9,7 +9,6 @@ import java.util.Set;
 public class WorkplaceResponse {
     private final Long id;
     private final String name;
-    private final String inviteCode;
     private final Integer hourlyWage;
     private final String ownerName;
     private final Integer memberLimit;
@@ -19,7 +18,6 @@ public class WorkplaceResponse {
     public WorkplaceResponse(Workplace w) {
         this.id = w.getId();
         this.name = w.getName();
-        this.inviteCode = w.getInviteCode();
         this.hourlyWage = w.getHourlyWage();
         this.ownerName = w.getOwner().getName();
         this.memberLimit = w.getMemberLimitOrDefault();

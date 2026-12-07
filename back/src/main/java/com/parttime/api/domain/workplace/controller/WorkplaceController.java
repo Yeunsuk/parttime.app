@@ -2,7 +2,6 @@ package com.parttime.api.domain.workplace.controller;
 
 import com.parttime.api.domain.workplace.dto.AddMemberRequest;
 import com.parttime.api.domain.workplace.dto.CreateWorkplaceRequest;
-import com.parttime.api.domain.workplace.dto.JoinWorkplaceRequest;
 import com.parttime.api.domain.workplace.dto.UpdateDefaultTimeRequest;
 import com.parttime.api.domain.workplace.dto.UpdateDisabledHoursRequest;
 import com.parttime.api.domain.workplace.dto.UpdateEnabledMinutesRequest;
@@ -37,22 +36,11 @@ public class WorkplaceController {
         return ApiResponse.ok(workplaceService.create(userId, req));
     }
 
-    // 초대코드로 참가 (알바생)
-    @PostMapping("/join")
-    public ApiResponse<WorkplaceResponse> join(
-            Authentication auth,
-            @RequestBody @Valid JoinWorkplaceRequest req) {
-        Long userId = (Long) auth.getPrincipal();
-        return ApiResponse.ok(workplaceService.join(userId, req));
-    }
-
     // 내 근무지 목록
     @GetMapping("/my")
     public ApiResponse<List<WorkplaceResponse>> getMyWorkplaces(Authentication auth) {
         Long userId = (Long) auth.getPrincipal();
-        String role = auth.getAuthorities().iterator().next()
-            .getAuthority().replace("ROLE_", "");
-        return ApiResponse.ok(workplaceService.getMyWorkplaces(userId, role));
+        return ApiResponse.ok(workplaceService.getMyWorkplaces(userId));
     }
 
     // 근무지 소속 근로자 목록 (사장 전용)

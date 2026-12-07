@@ -3,7 +3,6 @@ import 'dart:ui' as ui;
 
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
@@ -132,20 +131,10 @@ class OwnerHomeScreen extends ConsumerWidget {
               final selectedId = ref.watch(selectedWorkplaceIdProvider);
               final workplace = resolveWorkplace(workplaces, selectedId);
               if (workplace == null) return const SizedBox.shrink();
-              return Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  IconButton(
-                    icon: const Icon(Icons.vpn_key_outlined),
-                    tooltip: '초대코드 보기',
-                    onPressed: () => _showInviteCodeDialog(context, workplace),
-                  ),
-                  IconButton(
-                    icon: const Icon(Icons.settings_outlined),
-                    tooltip: '근무지 설정',
-                    onPressed: () => _showWorkplaceSettingsDialog(context, workplace),
-                  ),
-                ],
+              return IconButton(
+                icon: const Icon(Icons.settings_outlined),
+                tooltip: '근무지 설정',
+                onPressed: () => _showWorkplaceSettingsDialog(context, workplace),
               );
             },
           ),
@@ -156,45 +145,6 @@ class OwnerHomeScreen extends ConsumerWidget {
       ),
     );
   }
-}
-
-void _showInviteCodeDialog(BuildContext context, WorkplaceModel workplace) {
-  showDialog(
-    context: context,
-    builder: (_) => AlertDialog(
-      title: Text('${workplace.name} 초대코드'),
-      content: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Text(
-            workplace.inviteCode,
-            style: const TextStyle(
-              fontSize: 24,
-              fontWeight: FontWeight.bold,
-              letterSpacing: 2,
-            ),
-          ),
-          const SizedBox(width: 12),
-          IconButton(
-            icon: const Icon(Icons.copy_outlined),
-            tooltip: '복사',
-            onPressed: () {
-              Clipboard.setData(ClipboardData(text: workplace.inviteCode));
-              ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(content: Text('초대코드가 복사되었습니다.')),
-              );
-            },
-          ),
-        ],
-      ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.pop(context),
-          child: const Text('닫기'),
-        ),
-      ],
-    ),
-  );
 }
 
 void _showWorkplaceSettingsDialog(BuildContext context, WorkplaceModel workplace) {

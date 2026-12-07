@@ -18,9 +18,6 @@ public class SignupRequest {
     @NotBlank
     private String name;
 
-    @NotBlank
-    private String role; // OWNER | WORKER
-
-    // role이 OWNER일 때만 필수 (WORKER는 무시됨)
+    // 서버의 OWNER_AUTH_CODE와 일치해야 가입된다. 가입은 항상 사장 계정이다(직원은 가입하지 않는다).
     private String ownerAuthCode;
 }

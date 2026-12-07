@@ -31,43 +31,37 @@
 `domain.<feature>` 단위로 나뉘어 있고, 각 도메인은 `controller/`, `service/`, `repository/`, `dto/` 서브패키지를 가집니다. JPA 엔티티는 도메인에 속하지 않고 `entity` 패키지에 flat하게 모아둡니다. 인증/예외/JWT/공통응답 같은 횡단 관심사는 `global`에 있습니다.
 
 ### `ApiApplication.java`
-Spring Boot 진입점. `main()`에서 JVM 기본 타임존을 `Asia/Seoul`로 고정한 뒤 앱을 실행합니다 — 컨테이너의 OS 기본 타임존이 UTC일 수 있어(`LocalDateTime.now()`가 그걸 따라감), 출퇴근 시각이 한국 시간 기준으로 기록되도록 하기 위함입니다.
+Spring Boot 진입점. `main()`에서 JVM 기본 타임존을 `Asia/Seoul`로 고정한 뒤 앱을 실행합니다 — 컨테이너의 OS 기본 타임존이 UTC일 수 있어(`LocalDateTime.now()`가 그걸 따라감), 근무 시각이 한국 시간 기준으로 계산/표시되도록 하기 위함입니다.
 
 ### `domain/auth` — 회원가입/로그인/세션
-근로지에 속하기 전, 계정 자체(사장/근로자)를 다루는 도메인.
+계정 자체를 다루는 도메인. **로그인하는 계정은 사장(OWNER)뿐이다** — 직원(WORKER)은 사장이 직원 추가로 만드는 데이터일 뿐이라 가입, 로그인, 토큰 발급/사용이 모두 막혀 있다.
 
 - `controller/AuthController.java` — 회원가입/로그인/토큰갱신/내 정보 조회 엔드포인트
-- `service/AuthService.java` — 회원가입(사장으로 가입 시 인증코드 검증 포함), 로그인, 리프레시 토큰으로 재발급, 내 정보 조회. JWT 발급도 여기서 처리
+- `service/AuthService.java` — 회원가입(항상 사장 계정, 사장 인증코드 필수), 로그인(직원 계정은 없는 계정과 같은 응답으로 거부), 리프레시 토큰으로 재발급(직원 토큰은 거부), 내 정보 조회. JWT 발급도 여기서 처리
 - `repository/UserRepository.java` — 이메일(로그인 ID) 기준 조회/중복 확인
 - `dto/LoginRequest.java` — 로그인 요청 바디 (email, password)
-- `dto/SignupRequest.java` — 회원가입 요청 바디 (email, password, name, role, 사장 인증코드)
+- `dto/SignupRequest.java` — 회원가입 요청 바디 (email, password, name, 사장 인증코드)
 - `dto/RefreshTokenRequest.java` — 토큰 재발급 요청 바디
 - `dto/UserResponse.java` — User 엔티티 → 클라이언트용 응답 (id/email/name/role)
 - `dto/AuthResponse.java` — 로그인/회원가입/갱신 성공 응답 (access/refresh 토큰 + 사용자 정보)
 
 ### `domain/workplace` — 근무지·소속 관리
-근무지 생성/참가, 사장-근로자 소속관계, 인원제한, 직원 추가/퇴장을 다루는 도메인. 이 폴더는 "누가 어느 근무지에 속해있는가"에 대한 관리를 담당합니다.
+근무지 생성, 사장-근로자 소속관계, 인원제한, 직원 추가/퇴장을 다루는 도메인. 이 폴더는 "누가 어느 근무지에 속해있는가"에 대한 관리를 담당합니다.
 
-- `controller/WorkplaceController.java` — 근무지 생성/초대코드 참가/내 근무지 목록/소속 근로자 목록/인원제한 변경/직원 추가·퇴장 엔드포인트
-- `service/WorkplaceService.java` — 근무지 생성, 초대코드로 참가(인원제한 초과 시 거부), 인원제한 변경(현재 인원보다 낮게는 불가), 직원 추가(아이디가 없으면 기본 비밀번호로 신규 계정까지 생성) 및 퇴장(소속만 해제, 근무기록은 보존) 로직
-- `repository/WorkplaceRepository.java` — 초대코드 기반 조회/존재 확인
+- `controller/WorkplaceController.java` — 근무지 생성/내 근무지 목록/소속 근로자 목록/인원제한 변경/직원 추가·퇴장 엔드포인트
+- `service/WorkplaceService.java` — 근무지 생성, 내 근무지 조회, 인원제한 변경(현재 인원보다 낮게는 불가), 직원 추가(아이디가 없으면 아무도 모르는 무작위 비밀번호로 직원 계정을 만든다 — 직원은 로그인하지 않으므로) 및 퇴장(소속만 해제, 근무기록은 보존) 로직
+- `repository/WorkplaceRepository.java` — 사장별 근무지 조회
 - `repository/WorkplaceMemberRepository.java` — 근무지-근로자 소속관계 조회(이름순 정렬)/카운트
 - `dto/CreateWorkplaceRequest.java` — 근무지 생성 요청 (이름, 시급)
-- `dto/JoinWorkplaceRequest.java` — 초대코드 참가 요청
 - `dto/AddMemberRequest.java` — 사장이 아이디로 직원을 추가할 때의 요청
 - `dto/UpdateMemberLimitRequest.java` — 인원제한 변경 요청
 - `dto/WorkerResponse.java` — 근로자를 근무지 소속원 목록용으로 간단 변환 (id/name)
-- `dto/WorkplaceResponse.java` — Workplace → 클라이언트 응답 (초대코드/시급/사장이름/인원제한 포함)
+- `dto/WorkplaceResponse.java` — Workplace → 클라이언트 응답 (시급/사장이름/인원제한 포함)
 
-### `domain/workrecord` — 출퇴근(근로자 셀프서비스)
-근로자 본인이 직접 찍는 출근/퇴근을 다루는 도메인. "지금 이 순간의 내 출퇴근"이 관심사입니다.
+### `domain/workrecord` — 근무 기록 저장소
+예전에는 직원이 직접 출퇴근을 찍는 컨트롤러/서비스가 있었지만 직원 로그인과 함께 없앴다 — 모든 근무 시간은 사장이 입력한다(`domain/payroll`). 지금은 저장소만 남아 `payroll`이 가져다 쓴다.
 
-- `controller/WorkRecordController.java` — 출근상태 조회/출근/퇴근/내 달력 조회 엔드포인트
-- `service/WorkRecordService.java` — 출근(중복 출근 방지, 30분 단위 반올림), 퇴근(반올림 결과 30분 미만이면 기록 자체를 남기지 않되 로그는 남김), 월별 달력 조회. 출퇴근마다 `WorkLogService`로 활동 로그도 남김
-- `repository/WorkRecordRepository.java` — 현재 출근중인 기록 조회, 근로자/근무지별 기간 조회
-- `dto/ClockInRequest.java` — 출근 요청 (workplaceId)
-- `dto/WorkRecordResponse.java` — WorkRecord → 근로자용 응답 (근무지명/출퇴근시각/근무시간/급여)
-- `dto/WorkStatusResponse.java` — 현재 출근 여부 + 진행 중인 근무기록
+- `repository/WorkRecordRepository.java` — 근무지(+근로자)별 월간 근무기록 조회
 
 ### `domain/payroll` — 사장 입장의 근무기록/급여 조회·관리
 사장이 근로자들의 근무기록을 조회하고, 필요하면 직접 추가/수정/삭제하는 도메인. `entity`/`repository`가 따로 없고 `WorkRecordRepository`/`WorkplaceRepository`를 그대로 가져다 씁니다. 이 폴더는 근무지의 총 근무 내역(전체 근로자) 및 근로자별 상세 내역에 대한 조회·관리를 담당합니다.
@@ -79,18 +73,18 @@ Spring Boot 진입점. `main()`에서 JVM 기본 타임존을 `Asia/Seoul`로 �
 - `dto/ModifyRecordRequest.java` — 근무기록 수정/추가 시 새 출퇴근 시각 (수정과 추가 둘 다 이 DTO를 재사용)
 
 ### `domain/worklog` — 활동 로그(감사 이력)
-출퇴근/근무기록 추가·수정·삭제가 "언제, 누가, 무엇을" 했는지 지우지 않고 쌓아두는 도메인. `WorkRecordService`/`PayrollService`가 이벤트 발생 시마다 호출하는 방식이라, 이 도메인 자체는 다른 도메인 로직을 모릅니다.
+사장의 근무기록 추가·수정·삭제가 "언제, 누가, 무엇을" 했는지 지우지 않고 쌓아두는 도메인. `PayrollService`가 이벤트 발생 시마다 호출하는 방식이라, 이 도메인 자체는 다른 도메인 로직을 모릅니다.
 
-- `repository/WorkLogRepository.java` — 근무지별 로그를 최신순으로 조회
+- `repository/WorkLogRepository.java` — 근무기록의 수정/삭제 이력 조회 (사장 화면의 "수정됨"/"삭제이력" 표시용)
 - `service/WorkLogService.java` — 로그 한 건을 저장하는 헬퍼 (다른 서비스에서 주입받아 호출)
 
 ### `entity` — JPA 엔티티 (도메인 무관, flat)
 
 - `User.java` — 계정 (email=로그인 ID, password=해시, name, role: OWNER/WORKER)
-- `Workplace.java` — 근무지 (owner, name, inviteCode, hourlyWage, memberLimit — null이면 `getMemberLimitOrDefault()`로 7 취급)
+- `Workplace.java` — 근무지 (owner, name, hourlyWage, memberLimit — null이면 `getMemberLimitOrDefault()`로 7 취급)
 - `WorkplaceMember.java` — 근무지-근로자 소속관계 (조인 엔티티)
-- `WorkRecord.java` — 출퇴근 기록. `clockOut()`(퇴근 처리)과 `modify()`(사장 수정/추가 겸용) 도메인 메서드를 가짐 — 급여는 항상 이 두 메서드 안에서 시급×근무시간으로 계산됨
-- `WorkLog.java` — 활동 로그. `workRecordId`는 FK로 강하게 묶지 않은 참조값이라, 원본 `WorkRecord`가 삭제돼도(예: 30분 미만 근무) 로그는 그대로 남음
+- `WorkRecord.java` — 근무 기록. `modify()`(사장 수정/추가 겸용) 도메인 메서드 안에서 시급×근무시간으로 급여를 계산함
+- `WorkLog.java` — 활동 로그. `workRecordId`는 FK로 강하게 묶지 않은 참조값이라, 원본 `WorkRecord`가 삭제돼도 로그는 그대로 남음
 
 ### `global/config`
 
