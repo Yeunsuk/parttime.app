@@ -22,15 +22,6 @@ class WorkplaceApi {
     return WorkplaceModel.fromJson(res.data as Map<String, dynamic>);
   }
 
-  // 초대코드로 참가 (알바생)
-  Future<WorkplaceModel> join(String inviteCode) async {
-    final res = await _dio.post(
-      '/workplaces/join',
-      data: {'inviteCode': inviteCode},
-    );
-    return WorkplaceModel.fromJson(res.data as Map<String, dynamic>);
-  }
-
   // 근무지 소속 근로자 목록 (사장 전용)
   Future<List<WorkerModel>> getWorkers(int workplaceId) async {
     final res = await _dio.get('/workplaces/$workplaceId/workers');

@@ -15,7 +15,7 @@ T _$identity<T>(T value) => value;
 /// @nodoc
 mixin _$WorkplaceModel {
 
- int get id; String get name; String get inviteCode; int get hourlyWage; String get ownerName; int get memberLimit; List<int> get disabledHours; List<int> get enabledMinutes;
+ int get id; String get name; int get hourlyWage; String get ownerName; int get memberLimit; List<int> get disabledHours; List<int> get enabledMinutes;
 /// Create a copy of WorkplaceModel
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -28,16 +28,16 @@ $WorkplaceModelCopyWith<WorkplaceModel> get copyWith => _$WorkplaceModelCopyWith
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is WorkplaceModel&&(identical(other.id, id) || other.id == id)&&(identical(other.name, name) || other.name == name)&&(identical(other.inviteCode, inviteCode) || other.inviteCode == inviteCode)&&(identical(other.hourlyWage, hourlyWage) || other.hourlyWage == hourlyWage)&&(identical(other.ownerName, ownerName) || other.ownerName == ownerName)&&(identical(other.memberLimit, memberLimit) || other.memberLimit == memberLimit)&&const DeepCollectionEquality().equals(other.disabledHours, disabledHours)&&const DeepCollectionEquality().equals(other.enabledMinutes, enabledMinutes));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is WorkplaceModel&&(identical(other.id, id) || other.id == id)&&(identical(other.name, name) || other.name == name)&&(identical(other.hourlyWage, hourlyWage) || other.hourlyWage == hourlyWage)&&(identical(other.ownerName, ownerName) || other.ownerName == ownerName)&&(identical(other.memberLimit, memberLimit) || other.memberLimit == memberLimit)&&const DeepCollectionEquality().equals(other.disabledHours, disabledHours)&&const DeepCollectionEquality().equals(other.enabledMinutes, enabledMinutes));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,id,name,inviteCode,hourlyWage,ownerName,memberLimit,const DeepCollectionEquality().hash(disabledHours),const DeepCollectionEquality().hash(enabledMinutes));
+int get hashCode => Object.hash(runtimeType,id,name,hourlyWage,ownerName,memberLimit,const DeepCollectionEquality().hash(disabledHours),const DeepCollectionEquality().hash(enabledMinutes));
 
 @override
 String toString() {
-  return 'WorkplaceModel(id: $id, name: $name, inviteCode: $inviteCode, hourlyWage: $hourlyWage, ownerName: $ownerName, memberLimit: $memberLimit, disabledHours: $disabledHours, enabledMinutes: $enabledMinutes)';
+  return 'WorkplaceModel(id: $id, name: $name, hourlyWage: $hourlyWage, ownerName: $ownerName, memberLimit: $memberLimit, disabledHours: $disabledHours, enabledMinutes: $enabledMinutes)';
 }
 
 
@@ -48,7 +48,7 @@ abstract mixin class $WorkplaceModelCopyWith<$Res>  {
   factory $WorkplaceModelCopyWith(WorkplaceModel value, $Res Function(WorkplaceModel) _then) = _$WorkplaceModelCopyWithImpl;
 @useResult
 $Res call({
- int id, String name, String inviteCode, int hourlyWage, String ownerName, int memberLimit, List<int> disabledHours, List<int> enabledMinutes
+ int id, String name, int hourlyWage, String ownerName, int memberLimit, List<int> disabledHours, List<int> enabledMinutes
 });
 
 
@@ -65,11 +65,10 @@ class _$WorkplaceModelCopyWithImpl<$Res>
 
 /// Create a copy of WorkplaceModel
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? name = null,Object? inviteCode = null,Object? hourlyWage = null,Object? ownerName = null,Object? memberLimit = null,Object? disabledHours = null,Object? enabledMinutes = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? name = null,Object? hourlyWage = null,Object? ownerName = null,Object? memberLimit = null,Object? disabledHours = null,Object? enabledMinutes = null,}) {
   return _then(_self.copyWith(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as int,name: null == name ? _self.name : name // ignore: cast_nullable_to_non_nullable
-as String,inviteCode: null == inviteCode ? _self.inviteCode : inviteCode // ignore: cast_nullable_to_non_nullable
 as String,hourlyWage: null == hourlyWage ? _self.hourlyWage : hourlyWage // ignore: cast_nullable_to_non_nullable
 as int,ownerName: null == ownerName ? _self.ownerName : ownerName // ignore: cast_nullable_to_non_nullable
 as String,memberLimit: null == memberLimit ? _self.memberLimit : memberLimit // ignore: cast_nullable_to_non_nullable
@@ -160,10 +159,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( int id,  String name,  String inviteCode,  int hourlyWage,  String ownerName,  int memberLimit,  List<int> disabledHours,  List<int> enabledMinutes)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( int id,  String name,  int hourlyWage,  String ownerName,  int memberLimit,  List<int> disabledHours,  List<int> enabledMinutes)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _WorkplaceModel() when $default != null:
-return $default(_that.id,_that.name,_that.inviteCode,_that.hourlyWage,_that.ownerName,_that.memberLimit,_that.disabledHours,_that.enabledMinutes);case _:
+return $default(_that.id,_that.name,_that.hourlyWage,_that.ownerName,_that.memberLimit,_that.disabledHours,_that.enabledMinutes);case _:
   return orElse();
 
 }
@@ -181,10 +180,10 @@ return $default(_that.id,_that.name,_that.inviteCode,_that.hourlyWage,_that.owne
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( int id,  String name,  String inviteCode,  int hourlyWage,  String ownerName,  int memberLimit,  List<int> disabledHours,  List<int> enabledMinutes)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( int id,  String name,  int hourlyWage,  String ownerName,  int memberLimit,  List<int> disabledHours,  List<int> enabledMinutes)  $default,) {final _that = this;
 switch (_that) {
 case _WorkplaceModel():
-return $default(_that.id,_that.name,_that.inviteCode,_that.hourlyWage,_that.ownerName,_that.memberLimit,_that.disabledHours,_that.enabledMinutes);case _:
+return $default(_that.id,_that.name,_that.hourlyWage,_that.ownerName,_that.memberLimit,_that.disabledHours,_that.enabledMinutes);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -201,10 +200,10 @@ return $default(_that.id,_that.name,_that.inviteCode,_that.hourlyWage,_that.owne
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( int id,  String name,  String inviteCode,  int hourlyWage,  String ownerName,  int memberLimit,  List<int> disabledHours,  List<int> enabledMinutes)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( int id,  String name,  int hourlyWage,  String ownerName,  int memberLimit,  List<int> disabledHours,  List<int> enabledMinutes)?  $default,) {final _that = this;
 switch (_that) {
 case _WorkplaceModel() when $default != null:
-return $default(_that.id,_that.name,_that.inviteCode,_that.hourlyWage,_that.ownerName,_that.memberLimit,_that.disabledHours,_that.enabledMinutes);case _:
+return $default(_that.id,_that.name,_that.hourlyWage,_that.ownerName,_that.memberLimit,_that.disabledHours,_that.enabledMinutes);case _:
   return null;
 
 }
@@ -216,12 +215,11 @@ return $default(_that.id,_that.name,_that.inviteCode,_that.hourlyWage,_that.owne
 @JsonSerializable()
 
 class _WorkplaceModel implements WorkplaceModel {
-  const _WorkplaceModel({required this.id, required this.name, required this.inviteCode, required this.hourlyWage, required this.ownerName, required this.memberLimit, final  List<int> disabledHours = const <int>[], final  List<int> enabledMinutes = const <int>[0, 30]}): _disabledHours = disabledHours,_enabledMinutes = enabledMinutes;
+  const _WorkplaceModel({required this.id, required this.name, required this.hourlyWage, required this.ownerName, required this.memberLimit, final  List<int> disabledHours = const <int>[], final  List<int> enabledMinutes = const <int>[0, 30]}): _disabledHours = disabledHours,_enabledMinutes = enabledMinutes;
   factory _WorkplaceModel.fromJson(Map<String, dynamic> json) => _$WorkplaceModelFromJson(json);
 
 @override final  int id;
 @override final  String name;
-@override final  String inviteCode;
 @override final  int hourlyWage;
 @override final  String ownerName;
 @override final  int memberLimit;
@@ -253,16 +251,16 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _WorkplaceModel&&(identical(other.id, id) || other.id == id)&&(identical(other.name, name) || other.name == name)&&(identical(other.inviteCode, inviteCode) || other.inviteCode == inviteCode)&&(identical(other.hourlyWage, hourlyWage) || other.hourlyWage == hourlyWage)&&(identical(other.ownerName, ownerName) || other.ownerName == ownerName)&&(identical(other.memberLimit, memberLimit) || other.memberLimit == memberLimit)&&const DeepCollectionEquality().equals(other._disabledHours, _disabledHours)&&const DeepCollectionEquality().equals(other._enabledMinutes, _enabledMinutes));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is _WorkplaceModel&&(identical(other.id, id) || other.id == id)&&(identical(other.name, name) || other.name == name)&&(identical(other.hourlyWage, hourlyWage) || other.hourlyWage == hourlyWage)&&(identical(other.ownerName, ownerName) || other.ownerName == ownerName)&&(identical(other.memberLimit, memberLimit) || other.memberLimit == memberLimit)&&const DeepCollectionEquality().equals(other._disabledHours, _disabledHours)&&const DeepCollectionEquality().equals(other._enabledMinutes, _enabledMinutes));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,id,name,inviteCode,hourlyWage,ownerName,memberLimit,const DeepCollectionEquality().hash(_disabledHours),const DeepCollectionEquality().hash(_enabledMinutes));
+int get hashCode => Object.hash(runtimeType,id,name,hourlyWage,ownerName,memberLimit,const DeepCollectionEquality().hash(_disabledHours),const DeepCollectionEquality().hash(_enabledMinutes));
 
 @override
 String toString() {
-  return 'WorkplaceModel(id: $id, name: $name, inviteCode: $inviteCode, hourlyWage: $hourlyWage, ownerName: $ownerName, memberLimit: $memberLimit, disabledHours: $disabledHours, enabledMinutes: $enabledMinutes)';
+  return 'WorkplaceModel(id: $id, name: $name, hourlyWage: $hourlyWage, ownerName: $ownerName, memberLimit: $memberLimit, disabledHours: $disabledHours, enabledMinutes: $enabledMinutes)';
 }
 
 
@@ -273,7 +271,7 @@ abstract mixin class _$WorkplaceModelCopyWith<$Res> implements $WorkplaceModelCo
   factory _$WorkplaceModelCopyWith(_WorkplaceModel value, $Res Function(_WorkplaceModel) _then) = __$WorkplaceModelCopyWithImpl;
 @override @useResult
 $Res call({
- int id, String name, String inviteCode, int hourlyWage, String ownerName, int memberLimit, List<int> disabledHours, List<int> enabledMinutes
+ int id, String name, int hourlyWage, String ownerName, int memberLimit, List<int> disabledHours, List<int> enabledMinutes
 });
 
 
@@ -290,11 +288,10 @@ class __$WorkplaceModelCopyWithImpl<$Res>
 
 /// Create a copy of WorkplaceModel
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? name = null,Object? inviteCode = null,Object? hourlyWage = null,Object? ownerName = null,Object? memberLimit = null,Object? disabledHours = null,Object? enabledMinutes = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? name = null,Object? hourlyWage = null,Object? ownerName = null,Object? memberLimit = null,Object? disabledHours = null,Object? enabledMinutes = null,}) {
   return _then(_WorkplaceModel(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as int,name: null == name ? _self.name : name // ignore: cast_nullable_to_non_nullable
-as String,inviteCode: null == inviteCode ? _self.inviteCode : inviteCode // ignore: cast_nullable_to_non_nullable
 as String,hourlyWage: null == hourlyWage ? _self.hourlyWage : hourlyWage // ignore: cast_nullable_to_non_nullable
 as int,ownerName: null == ownerName ? _self.ownerName : ownerName // ignore: cast_nullable_to_non_nullable
 as String,memberLimit: null == memberLimit ? _self.memberLimit : memberLimit // ignore: cast_nullable_to_non_nullable

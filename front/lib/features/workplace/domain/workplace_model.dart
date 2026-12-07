@@ -8,7 +8,6 @@ abstract class WorkplaceModel with _$WorkplaceModel {
   const factory WorkplaceModel({
     required int id,
     required String name,
-    required String inviteCode,
     required int hourlyWage,
     required String ownerName,
     required int memberLimit,

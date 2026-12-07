@@ -6,6 +6,7 @@
 
 - 모든 응답은 `{ "success": boolean, "data": <T|null>, "message": string|null }` 봉투로 감싸진다.
 - 인증이 필요한 요청은 `Authorization: Bearer <accessToken>` 헤더가 필요하다. `signup`/`login`/`refresh`만 예외 — 나머지는 전부 401.
+- **로그인하는 계정은 사장(OWNER)뿐이다.** 직원(WORKER)은 사장이 "직원 추가"로 만드는 데이터일 뿐이라 로그인, 토큰 발급, 토큰 사용이 모두 막혀 있다 (직원 계정의 로그인은 없는 계정과 똑같이 `INVALID_CREDENTIALS`).
 - 액세스 토큰이 만료되면 401이 온다. `POST /api/auth/refresh`로 재발급 후 재시도.
 - "사장 전용"인 엔드포인트는 해당 근무지(`workplaceId`)의 소유자가 아니면 403(`ACCESS_DENIED`)이 온다.
 - 날짜/시각은 별다른 명시가 없으면 `yyyy-MM-dd'T'HH:mm:ss` 문자열.
@@ -22,7 +23,7 @@
 | GET | `/me` | 필요 | 내 정보 조회 (콜드스타트 세션 복원용) |
 
 **POST /signup**
-- 요청: `{ email, password, name, role: "OWNER"|"WORKER", ownerAuthCode }` — `role=OWNER`일 때만 `ownerAuthCode`가 서버의 `OWNER_AUTH_CODE`와 일치해야 함
+- 요청: `{ email, password, name, ownerAuthCode }` — `ownerAuthCode`가 서버의 `OWNER_AUTH_CODE`와 일치해야 한다. 가입은 항상 사장 계정이다.
 - 응답: `AuthResponse` — `{ accessToken, refreshToken, user: { id, email, name, role }, workplaces }`. 가입 직후라 `workplaces`는 항상 빈 배열.
 
 **POST /login**
@@ -42,14 +43,13 @@
 
 | Method | Path | 인증 | 설명 |
 |---|---|---|---|
-| POST | `/` | 필요 | 근무지 생성 (사장) |
-| POST | `/join` | 필요 | 초대코드로 참가 (근로자) |
+| POST | `/` | 필요 | 근무지 생성 |
 | GET | `/my` | 필요 | 내 근무지 목록 |
 | GET | `/{workplaceId}/workers` | 사장 전용 | 소속 근로자 목록 |
 | PATCH | `/{workplaceId}/member-limit` | 사장 전용 | 인원제한 변경 |
 | PATCH | `/{workplaceId}/disabled-hours` | 사장 전용 | 근무기록 시(0~23) 선택지에서 제외할 시간 설정 |
 | PATCH | `/{workplaceId}/enabled-minutes` | 사장 전용 | 근무기록 분(0~59) 선택지 설정 (기본 0, 30) |
-| POST | `/{workplaceId}/members` | 사장 전용 | 직원 추가 (아이디 없으면 기본 비밀번호로 신규 계정 생성) |
+| POST | `/{workplaceId}/members` | 사장 전용 | 직원 추가 (아이디가 없으면 로그인할 수 없는 직원 데이터를 새로 만든다) |
 | DELETE | `/{workplaceId}/members/{workerId}` | 사장 전용 | 직원 퇴장 (근무기록은 보존) |
 | PATCH | `/{workplaceId}/members/{workerId}/default-time` | 사장 전용 | 직원별 기본 출퇴근 시각 |
 | PATCH | `/{workplaceId}/members/{workerId}/pay-period` | 사장 전용 | 직원별 정산 시작일 |
@@ -58,10 +58,7 @@
 
 **POST /**
 - 요청: `{ name, hourlyWage }`
-- 응답: `WorkplaceResponse` — `{ id, name, inviteCode, hourlyWage, ownerName, memberLimit, disabledHours, enabledMinutes }`
-
-**POST /join**
-- 요청: `{ inviteCode }` → 응답: `WorkplaceResponse`
+- 응답: `WorkplaceResponse` — `{ id, name, hourlyWage, ownerName, memberLimit, disabledHours, enabledMinutes }`
 
 **GET /my**
 - 응답: `WorkplaceResponse[]`
@@ -92,29 +89,6 @@
 
 **PATCH .../working-days**
 - 요청: `{ enabled, days: number[] }` (1=월 ... 7=일. `enabled=false`면 요일 무관 항상 비활성) → 응답: `WorkerResponse`
-
----
-
-## 출퇴근 — 근로자 셀프서비스 (`/api/work-records`)
-
-| Method | Path | 설명 |
-|---|---|---|
-| GET | `/status` | 현재 출근 상태 |
-| POST | `/clock-in` | 출근 |
-| PATCH | `/{id}/clock-out` | 퇴근 |
-| GET | `/calendar?year&month` | 내 월별 근무기록 |
-
-**GET /status**
-- 응답: `WorkStatusResponse` — `{ isClockedIn, currentRecord: WorkRecordResponse|null }`
-
-**POST /clock-in**
-- 요청: `{ workplaceId }` → 응답: `WorkRecordResponse`
-
-**PATCH /{id}/clock-out**
-- 응답: `WorkRecordResponse`. 반올림 결과 근무시간이 30분 미만이면 기록 자체는 남기지 않되 로그는 남는다.
-
-**GET /calendar**
-- 응답: `WorkRecordResponse[]` — `{ id, workplaceId, workplaceName, clockIn, clockOut, workMinutes, wageAmount, isModified, creationStatus, deletedSameDay }`
 
 ---
 

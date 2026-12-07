@@ -9,18 +9,19 @@
    - 빌드 결과를 `back/web-flutter/`에 스테이징
    - Docker 이미지 빌드 (context `./back`) 후 GHCR(`ghcr.io/<owner>/<repo>`, 소문자)로 push
 2. `deploy` job (`needs: build-and-push`)
-   - `deploy/docker-compose.yml`, `deploy/Caddyfile`을 서버의 `~/app/`로 복사
+   - `deploy/docker-compose.yml`, `deploy/Caddyfile`, `deploy/backup.sh`를 서버의 `~/app/`로 복사
    - `docker compose pull app && docker compose up -d` — 앱 이미지만 새로 받고, 바뀐 컨테이너만 재시작
 
 ## 서버 구성 (`deploy/`)
 
-한 대의 서버에서 컨테이너 세 개가 돈다. 호스트명, 도메인, 이미지 경로, 비밀값은 전부 서버의 `.env`에서 읽고 레포에는 값이 없다.
+한 대의 서버에서 컨테이너 네 개가 돈다. 호스트명, 도메인, 이미지 경로, 비밀값은 전부 서버의 `.env`에서 읽고 레포에는 값이 없다.
 
 | 서비스 | 역할 |
 |---|---|
 | `caddy` | 80/443 수신, Let's Encrypt 인증서 자동 발급/갱신, `app`으로 프록시 |
 | `app` | Spring Boot (Flutter 웹 정적 파일도 같이 서빙) |
 | `db` | PostgreSQL 16 — 포트를 밖에 열지 않고 compose 내부망에서만 접근 |
+| `backup` | 하루 한 번 DB 덤프, 최근 7개(일주일치) 보관 (`backup.sh`) |
 
 메모리 1GB 서버를 기준으로 JVM 힙 256MB, 컨테이너별 메모리 상한, Postgres 설정을 줄여뒀다. 서버가 더 크면 `.env`의 `JAVA_OPTS`로 덮어쓴다.
 
@@ -106,19 +107,67 @@ repo Settings → Actions → General → Workflow permissions → "Read and wri
 
 ## DB 백업/복원
 
-백업:
+아래 명령은 모두 서버의 `~/app`에서 실행한다.
+
+### 자동 백업
+
+`backup` 컨테이너가 매일 새벽 4시(KST) 이후 한 번 덤프해서 `~/app/backups/db-YYYY-MM-DD.sql.gz`로 저장하고 최근 7개만 남긴다. 처음 띄울 때 백업이 하나도 없으면 바로 하나 만든다. 실패하면 10분 뒤 다시 시도하고, 실패한 덤프가 정상 파일을 덮어쓰지 않는다.
 
 ```bash
-docker compose exec -T db sh -c 'pg_dump -U "$POSTGRES_USER" "$POSTGRES_DB"' > backup.sql
+ls -lh backups/
 ```
-
-복원 (빈 DB에, 앱을 띄우기 전에):
 
 ```bash
-docker compose exec -T db sh -c 'psql -U "$POSTGRES_USER" "$POSTGRES_DB"' < backup.sql
+docker compose logs --tail 20 backup
 ```
 
-`~/app`에서 실행한다. 다른 서버에서 덤프를 가져올 때는 `pg_dump --no-owner --no-privileges`로 받으면 계정 이름이 달라도 복원이 된다.
+지금 바로 한 번 백업 (오늘 파일이 있으면 덮어쓴다):
+
+```bash
+docker compose exec backup bash /usr/local/bin/backup.sh once
+```
+
+### 서버 밖에 사본 두기
+
+백업은 서버 디스크에만 있으므로 서버를 잃으면 같이 사라진다. 가끔 내 PC로 받아둔다 (PC에서 실행, 받은 파일에는 개인정보가 있으니 저장소 밖에 둔다).
+
+```bash
+scp -i <키 파일> "<계정>@<서버>:app/backups/*.sql.gz" <저장할 폴더>
+```
+
+### 복원
+
+자동 백업은 `--clean --if-exists`로 만들어서 기존 데이터를 덮어쓴다. 앱을 멈추고, 한 트랜잭션으로 복원한다(중간에 실패하면 아무것도 바뀌지 않는다).
+
+```bash
+docker compose stop app
+```
+
+```bash
+gunzip -c backups/db-YYYY-MM-DD.sql.gz | docker compose exec -T db sh -c 'psql -v ON_ERROR_STOP=1 --single-transaction -U "$POSTGRES_USER" "$POSTGRES_DB"'
+```
+
+```bash
+docker compose start app
+```
+
+다른 서버의 덤프를 가져올 때는 `pg_dump --no-owner --no-privileges`로 받으면 계정 이름이 달라도 복원이 된다.
+
+## DB 스키마 정리 (초대코드 제거 후 한 번)
+
+이 프로젝트는 마이그레이션 도구 없이 `ddl-auto: update`만 쓰는데, 이 설정은 **컬럼을 지워주지 않는다.** 초대코드 기능을 없애면서 엔티티에서 `inviteCode`가 빠졌지만 DB의 `workplaces.invite_code`는 `NOT NULL`로 남아 있어서, 그대로 두면 **새 근무지를 만들 때 오류가 난다**(이미 있는 근무지는 영향 없음). 새 버전을 **배포한 뒤에** 한 번 실행한다. 배포 전에 지우면 옛 버전 앱이 그 컬럼을 읽다가 깨진다.
+
+```bash
+docker compose exec db sh -c 'psql -U "$POSTGRES_USER" "$POSTGRES_DB" -c "ALTER TABLE workplaces DROP COLUMN IF EXISTS invite_code"'
+```
+
+선택 사항 — 직원 셀프 출퇴근이 남긴 옛 활동 로그(`CLOCK_IN`/`CLOCK_OUT`)를 지운다. 안 지워도 앱은 정상 동작한다(조회가 전부 `RECORD_*`로 좁혀져 있다).
+
+```bash
+echo "DELETE FROM work_logs WHERE action IN ('CLOCK_IN', 'CLOCK_OUT')" | docker compose exec -T db sh -c 'psql -U "$POSTGRES_USER" "$POSTGRES_DB"'
+```
+
+**이 변경 이전에 만든 백업을 복원하면** `invite_code` 컬럼이 되살아난다. 복원 후 위 `ALTER TABLE`을 다시 실행해라.
 
 ## 수동 재배포와 확인
 

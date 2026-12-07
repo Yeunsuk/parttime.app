@@ -33,7 +33,7 @@ final class MyWorkplacesProvider
   MyWorkplaces create() => MyWorkplaces();
 }
 
-String _$myWorkplacesHash() => r'd578ede162b7e7529942079867295275f13fcac4';
+String _$myWorkplacesHash() => r'300e39bd9ba9c68fb629381114299d785b6e0946';
 
 abstract class _$MyWorkplaces extends $AsyncNotifier<List<WorkplaceModel>> {
   FutureOr<List<WorkplaceModel>> build();

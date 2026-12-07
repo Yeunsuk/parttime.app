@@ -24,12 +24,11 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   void initState() {
     super.initState();
     _loadLastCredentials();
-    // 어느 역할로 로그인할지 모르므로 사장/근로자 화면 코드를 둘 다 미리 받아둔다 — 로그인이
-    // 끝난 뒤에야 받기 시작하면 화면 전환마다 왕복 한 번(약 0.3초)을 그대로 기다리게 된다.
-    // 합쳐서 gzip 기준 100KB 남짓이고, 실패해도 무시(실제로 그 화면에 들어갈 때 다시 시도).
+    // 로그인이 끝난 뒤에야 사장 화면 코드를 받기 시작하면 화면 전환마다 왕복 한 번(약 0.3초)을
+    // 그대로 기다리게 된다. 로그인 화면이 뜬 직후 미리 받아둔다(gzip 기준 100KB 안쪽).
+    // 실패해도 무시: 실제로 그 화면에 들어갈 때 다시 시도한다.
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      preloadLanding('OWNER').catchError((_) {});
-      preloadLanding('WORKER').catchError((_) {});
+      preloadLanding().catchError((_) {});
     });
   }
 

@@ -37,19 +37,13 @@ GoRouter appRouter(Ref ref) {
 
       if (isSplash || isAccountPopup) return null;
       if (!isLoggedIn && !isAuthRoute) return '/login';
-      if (isLoggedIn && isAuthRoute) {
-        final role = authState.value!.role;
-        return role == 'OWNER' ? '/owner/home' : '/worker/home';
-      }
+      if (isLoggedIn && isAuthRoute) return '/owner/home';
       return null;
     },
     routes: [
       GoRoute(path: '/splash',           builder: (_, _) => const SplashScreen()),
       GoRoute(path: '/login',            builder: (_, _) => const LoginScreen()),
       GoRoute(path: '/signup',           builder: (_, _) => const SignupScreen()),
-      GoRoute(path: '/worker/home',      builder: (_, _) => workerHomeScreen()),
-      GoRoute(path: '/worker/calendar',  builder: (_, _) => workerCalendarScreen()),
-      GoRoute(path: '/worker/workplace', builder: (_, _) => workplaceScreen()),
       GoRoute(path: '/owner/home',       builder: (_, _) => ownerHomeScreen()),
       GoRoute(
         path: '/owner/worker-detail',

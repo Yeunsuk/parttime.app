@@ -71,14 +71,7 @@ public class WorkRecord {
         return recordCount != null ? recordCount : 1.0;
     }
 
-    // 퇴근 처리
-    public void clockOut(LocalDateTime clockOut, int hourlyWage) {
-        this.clockOut = clockOut;
-        this.workMinutes = (int) java.time.Duration.between(this.clockIn, clockOut).toMinutes();
-        this.wageAmount = (int) (this.workMinutes / 60.0 * hourlyWage);
-    }
-
-    // 사장 수정
+    // 사장 수정 (근무기록 추가도 이걸 재사용해 clockOut/근무시간/급여를 계산한다)
     public void modify(LocalDateTime clockIn, LocalDateTime clockOut, int hourlyWage, User modifier) {
         this.clockIn = clockIn;
         this.clockOut = clockOut;

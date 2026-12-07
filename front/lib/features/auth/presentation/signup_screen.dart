@@ -16,7 +16,6 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
   final _pwCtrl = TextEditingController();
   final _nameCtrl = TextEditingController();
   final _ownerCodeCtrl = TextEditingController();
-  String _selectedRole = 'WORKER';
   bool _obscure = true;
 
   @override
@@ -34,8 +33,7 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
       _emailCtrl.text.trim(),
       _pwCtrl.text,
       _nameCtrl.text.trim(),
-      _selectedRole,
-      _selectedRole == 'OWNER' ? _ownerCodeCtrl.text.trim() : null,
+      _ownerCodeCtrl.text.trim(),
     );
   }
 
@@ -100,46 +98,18 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
                   validator: (v) =>
                     (v == null || v.length < 6) ? '6자 이상 입력하세요' : null,
                 ),
-                const SizedBox(height: 24),
+                const SizedBox(height: 16),
 
-                // 역할 선택
-                const Text('역할 선택',
-                  style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600)),
-                const SizedBox(height: 12),
-                Row(
-                  children: [
-                    Expanded(child: _RoleTile(
-                      label: '알바생',
-                      icon: Icons.badge_outlined,
-                      color: AppColors.workerBadge,
-                      selected: _selectedRole == 'WORKER',
-                      onTap: () => setState(() => _selectedRole = 'WORKER'),
-                    )),
-                    const SizedBox(width: 12),
-                    Expanded(child: _RoleTile(
-                      label: '사장님',
-                      icon: Icons.store_outlined,
-                      color: AppColors.ownerBadge,
-                      selected: _selectedRole == 'OWNER',
-                      onTap: () => setState(() => _selectedRole = 'OWNER'),
-                    )),
-                  ],
-                ),
-
-                if (_selectedRole == 'OWNER') ...[
-                  const SizedBox(height: 16),
-                  TextFormField(
-                    controller: _ownerCodeCtrl,
-                    decoration: const InputDecoration(
-                      labelText: '사장 인증코드',
-                      prefixIcon: Icon(Icons.vpn_key_outlined),
-                    ),
-                    validator: (v) => (_selectedRole == 'OWNER' &&
-                            (v == null || v.isEmpty))
-                        ? '사장 인증코드를 입력하세요'
-                        : null,
+                // 사장 인증코드 (가입은 사장 계정만 가능하다)
+                TextFormField(
+                  controller: _ownerCodeCtrl,
+                  decoration: const InputDecoration(
+                    labelText: '사장 인증코드',
+                    prefixIcon: Icon(Icons.vpn_key_outlined),
                   ),
-                ],
+                  validator: (v) =>
+                    (v == null || v.isEmpty) ? '사장 인증코드를 입력하세요' : null,
+                ),
                 const SizedBox(height: 32),
 
                 ElevatedButton(
@@ -154,53 +124,6 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
               ],
             ),
           ),
-        ),
-      ),
-    );
-  }
-}
-
-class _RoleTile extends StatelessWidget {
-  final String label;
-  final IconData icon;
-  final Color color;
-  final bool selected;
-  final VoidCallback onTap;
-
-  const _RoleTile({
-    required this.label,
-    required this.icon,
-    required this.color,
-    required this.selected,
-    required this.onTap,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return GestureDetector(
-      onTap: onTap,
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 200),
-        padding: const EdgeInsets.symmetric(vertical: 20),
-        decoration: BoxDecoration(
-          color: selected ? color.withValues(alpha: 0.1) : AppColors.surface,
-          borderRadius: BorderRadius.circular(12),
-          border: Border.all(
-            color: selected ? color : AppColors.divider,
-            width: selected ? 2 : 1,
-          ),
-        ),
-        child: Column(
-          children: [
-            Icon(icon, color: selected ? color : AppColors.textSecondary, size: 32),
-            const SizedBox(height: 8),
-            Text(label,
-              style: TextStyle(
-                color: selected ? color : AppColors.textSecondary,
-                fontWeight: selected ? FontWeight.bold : FontWeight.normal,
-              ),
-            ),
-          ],
         ),
       ),
     );

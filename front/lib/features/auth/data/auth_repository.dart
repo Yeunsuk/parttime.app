@@ -37,10 +37,10 @@ class AuthRepository {
     }
   }
 
-  Future<AuthResult> signup(String email, String password, String name,
-      String role, String? ownerAuthCode) async {
+  Future<AuthResult> signup(
+      String email, String password, String name, String ownerAuthCode) async {
     try {
-      final res = await _api.signup(email, password, name, role, ownerAuthCode);
+      final res = await _api.signup(email, password, name, ownerAuthCode);
       await _storage.saveToken(res.accessToken);
       await _storage.saveRefreshToken(res.refreshToken);
       await _storage.saveLastCredentials(email, password);

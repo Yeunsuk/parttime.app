@@ -10,7 +10,6 @@ _WorkplaceModel _$WorkplaceModelFromJson(Map<String, dynamic> json) =>
     _WorkplaceModel(
       id: (json['id'] as num).toInt(),
       name: json['name'] as String,
-      inviteCode: json['inviteCode'] as String,
       hourlyWage: (json['hourlyWage'] as num).toInt(),
       ownerName: json['ownerName'] as String,
       memberLimit: (json['memberLimit'] as num).toInt(),
@@ -30,7 +29,6 @@ Map<String, dynamic> _$WorkplaceModelToJson(_WorkplaceModel instance) =>
     <String, dynamic>{
       'id': instance.id,
       'name': instance.name,
-      'inviteCode': instance.inviteCode,
       'hourlyWage': instance.hourlyWage,
       'ownerName': instance.ownerName,
       'memberLimit': instance.memberLimit,

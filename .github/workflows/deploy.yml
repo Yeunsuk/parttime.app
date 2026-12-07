@@ -115,5 +115,6 @@ jobs:
           chmod 600 ~/.ssh/deploy_key
           printf '%s\n' "$DEPLOY_KNOWN_HOSTS" | tr -d '\r' > ~/.ssh/known_hosts
           SSH_OPTS="-i $HOME/.ssh/deploy_key -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes"
-          scp $SSH_OPTS deploy/docker-compose.yml deploy/Caddyfile "$DEPLOY_USER@$DEPLOY_HOST:app/"
-          ssh $SSH_OPTS "$DEPLOY_USER@$DEPLOY_HOST" 'cd app && docker compose pull app && docker compose up -d --remove-orphans && docker image prune -f'
+          scp $SSH_OPTS deploy/docker-compose.yml deploy/Caddyfile deploy/backup.sh "$DEPLOY_USER@$DEPLOY_HOST:app/"
+          # backup은 마운트한 스크립트를 다시 읽도록 재시작한다 (오늘 백업이 이미 있으면 아무것도 안 한다).
+          ssh $SSH_OPTS "$DEPLOY_USER@$DEPLOY_HOST" 'cd app && docker compose pull app && docker compose up -d --remove-orphans && docker compose restart backup && docker image prune -f'

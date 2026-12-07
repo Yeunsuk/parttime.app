@@ -27,9 +27,6 @@ public class Workplace {
     @Column(nullable = false)
     private String name;
 
-    @Column(nullable = false, unique = true, length = 10)
-    private String inviteCode;
-
     @Column(nullable = false)
     private Integer hourlyWage;
 
@@ -58,10 +55,9 @@ public class Workplace {
     private static final Set<Integer> DEFAULT_ENABLED_MINUTES = Set.of(0, 30);
 
     @Builder
-    public Workplace(User owner, String name, String inviteCode, Integer hourlyWage) {
+    public Workplace(User owner, String name, Integer hourlyWage) {
         this.owner = owner;
         this.name = name;
-        this.inviteCode = inviteCode;
         this.hourlyWage = hourlyWage;
         this.memberLimit = DEFAULT_MEMBER_LIMIT;
     }

@@ -14,15 +14,14 @@ class AuthApi {
     return AuthResponse.fromJson(res.data as Map<String, dynamic>);
   }
 
-  Future<AuthResponse> signup(String email, String password, String name,
-      String role, String? ownerAuthCode) async {
+  Future<AuthResponse> signup(
+      String email, String password, String name, String ownerAuthCode) async {
     final res = await _dio.post(
       '/auth/signup',
       data: {
         'email': email,
         'password': password,
         'name': name,
-        'role': role,
         'ownerAuthCode': ownerAuthCode,
       },
     );

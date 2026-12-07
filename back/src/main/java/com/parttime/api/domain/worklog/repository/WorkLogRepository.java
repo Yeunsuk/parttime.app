@@ -7,10 +7,6 @@ import java.time.LocalDate;
 import java.util.List;
 
 public interface WorkLogRepository extends JpaRepository<WorkLog, Long> {
-    List<WorkLog> findByWorkplaceIdOrderByCreatedAtDesc(Long workplaceId);
-
-    List<WorkLog> findByWorkerIdAndWorkRecordIdInAndActionIn(
-        Long workerId, List<Long> workRecordIds, List<WorkLog.Action> actions);
 
     List<WorkLog> findByWorkerIdAndActionAndRecordDateBetween(
         Long workerId, WorkLog.Action action, LocalDate start, LocalDate end);

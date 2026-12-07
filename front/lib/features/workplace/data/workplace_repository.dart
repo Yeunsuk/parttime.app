@@ -33,14 +33,6 @@ class WorkplaceRepository {
     }
   }
 
-  Future<WorkplaceModel> join(String inviteCode) async {
-    try {
-      return await _api.join(inviteCode);
-    } on DioException catch (e) {
-      throw _handleDioError(e);
-    }
-  }
-
   Future<List<WorkerModel>> getWorkers(int workplaceId) async {
     try {
       return await _api.getWorkers(workplaceId);
