@@ -9,12 +9,12 @@
    - 빌드 결과를 `back/web-flutter/`에 스테이징
    - Docker 이미지 빌드 (context `./back`) 후 GHCR(`ghcr.io/<owner>/<repo>`, 소문자)로 push
 2. `deploy` job (`needs: build-and-push`)
-   - `deploy/docker-compose.yml`, `deploy/Caddyfile`, `deploy/backup.sh`를 서버의 `~/app/`로 복사
+   - `deploy/docker-compose.yml`, `deploy/Caddyfile`, `deploy/backup.sh`, `deploy/backup-send.sh`를 서버의 `~/app/`로 복사
    - `docker compose pull app && docker compose up -d` — 앱 이미지만 새로 받고, 바뀐 컨테이너만 재시작
 
 ## 서버 구성 (`deploy/`)
 
-한 대의 서버에서 컨테이너 네 개가 돈다. 호스트명, 도메인, 이미지 경로, 비밀값은 전부 서버의 `.env`에서 읽고 레포에는 값이 없다.
+한 대의 서버에서 컨테이너 다섯 개가 돈다. 호스트명, 도메인, 이미지 경로, 비밀값은 전부 서버의 `.env`에서 읽고 레포에는 값이 없다.
 
 | 서비스 | 역할 |
 |---|---|
@@ -22,6 +22,7 @@
 | `app` | Spring Boot (Flutter 웹 정적 파일도 같이 서빙) |
 | `db` | PostgreSQL 16 — 포트를 밖에 열지 않고 compose 내부망에서만 접근 |
 | `backup` | 하루 한 번 DB 덤프, 최근 7개(일주일치) 보관 (`backup.sh`) |
+| `backup-send` | 최신 덤프를 암호화해서 일주일에 한 번 디스코드로 전송 (`backup-send.sh`) |
 
 메모리 1GB 서버를 기준으로 JVM 힙 256MB, 컨테이너별 메모리 상한, Postgres 설정을 줄여뒀다. 서버가 더 크면 `.env`의 `JAVA_OPTS`로 덮어쓴다.
 
@@ -64,6 +65,7 @@ mkdir -p ~/app
 | `DB_NAME`, `DB_USER`, `DB_PASSWORD` | Postgres 초기 DB와 계정. 앱도 같은 값으로 접속한다 |
 | `JWT_SECRET`, `OWNER_AUTH_CODE` | 앱 런타임 필수 비밀값 |
 | `JAVA_OPTS` (선택) | JVM 옵션. 없으면 compose의 기본값(1GB 서버용)을 쓴다 |
+| `DISCORD_WEBHOOK_URL`, `BACKUP_PASSPHRASE` (선택) | 백업을 디스코드로 보낼 때 쓴다 (아래 "디스코드로 암호화 사본 보내기") |
 
 **5. GHCR 로그인** (패키지가 private일 때만)
 
@@ -129,11 +131,77 @@ docker compose exec backup bash /usr/local/bin/backup.sh once
 
 ### 서버 밖에 사본 두기
 
-백업은 서버 디스크에만 있으므로 서버를 잃으면 같이 사라진다. 가끔 내 PC로 받아둔다 (PC에서 실행, 받은 파일에는 개인정보가 있으니 저장소 밖에 둔다).
+`backups/`는 서버 디스크에만 있으므로 서버를 잃으면 같이 사라진다. 아래의 디스코드 전송과 별개로, 가끔 내 PC로도 받아둔다 (PC에서 실행, 받은 파일에는 개인정보가 있으니 저장소 밖에 둔다).
 
 ```bash
 scp -i <키 파일> "<계정>@<서버>:app/backups/*.sql.gz" <저장할 폴더>
 ```
+
+### 디스코드로 암호화 사본 보내기
+
+`backup-send` 컨테이너가 마지막 전송 성공 후 7일이 지나면 최신 덤프를 gpg(AES256)로 암호화해서 디스코드 웹훅으로 보낸다. 전송 기록이 없으면 바로 보낸다. 암호화한 파일이 원본으로 풀리는지 확인하지 못하면 보내지 않는다. 전송에 실패하면 1시간 뒤 다시 시도하고, 로컬 백업에는 영향이 없다. 새 덤프가 36시간 넘게 안 생기거나 파일이 첨부 한도(20MiB)를 넘으면 텍스트로 한 번 알린다. 컨테이너 자체나 서버가 죽으면 알림도 오지 않으니, 일주일 넘게 파일이 안 오면 직접 확인한다.
+
+**설정** — `~/app/.env`에 두 줄을 넣는다. 둘 중 하나라도 없으면 전송만 건너뛴다. GitHub Secrets에는 넣지 않는다.
+
+```bash
+DISCORD_WEBHOOK_URL='<디스코드 채널 설정 > 연동 > 웹후크에서 복사한 URL>'
+BACKUP_PASSPHRASE='<길고 무작위인 암호>'
+```
+
+- 작은따옴표로 감싼다. 감싸지 않으면 `$`가 든 값을 compose가 바꿔 버린다. 암호에 작은따옴표는 쓰지 않는다. `openssl rand -base64 32`로 만들면 안전하다.
+- **`BACKUP_PASSPHRASE`는 서버 밖(비밀번호 관리자 등)에도 반드시 보관한다.** 서버를 잃으면 `.env`도 같이 사라지고, 암호 없이는 받은 파일을 풀 수 없다.
+- 암호를 바꿔도 이전에 보낸 파일은 이전 암호로만 풀린다.
+- 웹훅 URL을 아는 사람은 그 채널에 글을 쓸 수 있다. 채널은 나만 보게 두고, URL이 새면 웹훅을 다시 만든다.
+
+값을 넣거나 바꾼 뒤에는 컨테이너를 다시 만들어야 읽는다 (`restart`로는 안 된다).
+
+```bash
+docker compose up -d backup-send
+```
+
+```bash
+docker compose logs --tail 20 backup-send
+```
+
+**지금 바로 보내기** — 7일을 기다리지 않는다. 최신 덤프를 보내므로, 방금 상태를 보내려면 먼저 백업한다.
+
+```bash
+docker compose exec backup bash /usr/local/bin/backup.sh once
+```
+
+```bash
+docker compose exec backup-send bash /usr/local/bin/backup-send.sh once
+```
+
+마지막 전송 성공 시각은 `backups/.discord-last-success`에 남는다.
+
+**받은 파일 복호화와 복원** — 디스코드에서 `db-YYYY-MM-DD.sql.gz.gpg`를 내려받아 서버의 `~/app`에 올린다 (PC에서 실행).
+
+```bash
+scp -i <키 파일> <받은 파일> "<계정>@<서버>:app/"
+```
+
+서버에서 복호화한다. 암호를 물어보면 `BACKUP_PASSPHRASE`를 입력한다.
+
+```bash
+gpg --pinentry-mode loopback --output db.sql.gz --decrypt db-YYYY-MM-DD.sql.gz.gpg
+```
+
+서버를 새로 만든 경우에는 "최초 세팅"을 마치고 한 번 배포해서 `db`가 뜬 상태에서 한다. 앱을 멈추고 복원한 뒤 다시 켠다.
+
+```bash
+docker compose stop app
+```
+
+```bash
+gunzip -c db.sql.gz | docker compose exec -T db sh -c 'psql -v ON_ERROR_STOP=1 --single-transaction -U "$POSTGRES_USER" "$POSTGRES_DB"'
+```
+
+```bash
+docker compose start app
+```
+
+복원을 확인한 뒤 풀어 놓은 `db.sql.gz`는 지운다 (암호화되지 않은 개인정보).
 
 ### 복원
 

@@ -2,7 +2,7 @@ name: parttime
 description: "A new Flutter project."
 publish_to: 'none'
 
-version: 26.12.26+1
+version: 26.12.27+1
 
 environment:
   sdk: ^3.12.2

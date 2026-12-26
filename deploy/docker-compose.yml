@@ -49,6 +49,9 @@ services:
       # 약한 CPU에서 요청마다 SQL 출력/보안 DEBUG 로그를 찍는 비용을 없앤다 (application.yml 값을 덮어씀).
       SPRING_JPA_SHOW_SQL: "false"
       LOGGING_LEVEL_ORG_SPRINGFRAMEWORK_SECURITY: INFO
+      # .env를 통째로 읽지만 백업 전송용 비밀값은 앱에 필요 없다.
+      DISCORD_WEBHOOK_URL: ""
+      BACKUP_PASSPHRASE: ""
     depends_on:
       db:
         condition: service_healthy
@@ -75,6 +78,23 @@ services:
     depends_on:
       db:
         condition: service_healthy
+    logging: *logging
+
+  # 최신 덤프를 암호화해서 일주일에 한 번 디스코드로 보낸다 (backup-send.sh 참고). postgres 이미지에
+  # curl이 없어서 curl과 gpg가 들어 있는 이미지를 따로 쓴다. 두 값이 없으면 로그만 남기고 쉰다.
+  backup-send:
+    image: buildpack-deps:trixie-curl
+    restart: unless-stopped
+    init: true
+    mem_limit: 64m
+    entrypoint: ["bash", "/usr/local/bin/backup-send.sh"]
+    environment:
+      TZ: Asia/Seoul
+      DISCORD_WEBHOOK_URL: ${DISCORD_WEBHOOK_URL:-}
+      BACKUP_PASSPHRASE: ${BACKUP_PASSPHRASE:-}
+    volumes:
+      - ./backup-send.sh:/usr/local/bin/backup-send.sh:ro
+      - ./backups:/backups
     logging: *logging
 
   caddy:
