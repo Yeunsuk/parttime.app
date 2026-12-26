@@ -98,7 +98,7 @@ Spring Boot 진입점. `main()`에서 JVM 기본 타임존을 `Asia/Seoul`로 �
 
 - `BusinessException.java` — `ErrorCode`를 담아 던지는 비즈니스 예외 (도메인 서비스에서 이것만 던지면 됨)
 - `ErrorCode.java` — 에러 상황별 (HTTP 상태, 한국어 메시지) 열거형 — 새 에러 케이스는 여기 추가
-- `GlobalExceptionHandler.java` — `BusinessException`/미처리 예외를 잡아 공통 `ApiResponse` 실패 형식으로 변환
+- `GlobalExceptionHandler.java` — `BusinessException`/`@Valid` 검증 실패·읽을 수 없는 요청 본문·파라미터 누락/타입 불일치(400)/없는 리소스(404)/지원하지 않는 메서드(405)·Content-Type(415)/미처리 예외(500)를 잡아 공통 `ApiResponse` 실패 형식으로 변환
 
 ### `global/jwt`
 

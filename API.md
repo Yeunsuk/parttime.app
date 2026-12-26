@@ -147,4 +147,4 @@
 
 ## 에러 응답
 
-실패 시 `{ success: false, data: null, message: "<한국어 메시지>" }`, HTTP 상태코드는 `ErrorCode`([back/src/main/java/com/parttime/api/global/exception/ErrorCode.java](back/src/main/java/com/parttime/api/global/exception/ErrorCode.java))에 정의된 값을 따른다.
+실패 시 `{ success: false, data: null, message: "<한국어 메시지>" }`, HTTP 상태코드는 `ErrorCode`([back/src/main/java/com/parttime/api/global/exception/ErrorCode.java](back/src/main/java/com/parttime/api/global/exception/ErrorCode.java))에 정의된 값을 따른다. 그 외에 요청 검증 실패·읽을 수 없는 요청 본문·파라미터 누락이나 타입 불일치는 400, 없는 리소스는 404, 지원하지 않는 메서드는 405, 지원하지 않는 Content-Type은 415다.
