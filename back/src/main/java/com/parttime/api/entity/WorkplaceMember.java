@@ -26,8 +26,9 @@ public class WorkplaceMember {
     private Workplace workplace;
 
     @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "worker_id", nullable = false)
-    private User worker;
+    @JoinColumn(name = "worker_id", nullable = false,
+        foreignKey = @ForeignKey(name = "fk_workplace_members_worker"))
+    private Worker worker;
 
     @CreatedDate
     private LocalDateTime joinedAt;
@@ -57,7 +58,7 @@ public class WorkplaceMember {
     private Set<Integer> workingDays = new HashSet<>();
 
     @Builder
-    public WorkplaceMember(Workplace workplace, User worker) {
+    public WorkplaceMember(Workplace workplace, Worker worker) {
         this.workplace = workplace;
         this.worker = worker;
     }

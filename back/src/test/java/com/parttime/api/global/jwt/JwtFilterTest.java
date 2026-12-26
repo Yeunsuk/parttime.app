@@ -14,8 +14,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-// 직원은 로그인하지 않는다 — 예전에 발급된 직원(WORKER) 액세스 토큰이 아직 유효해도
-// 인증으로 취급하면 안 된다(그러면 보호된 경로가 401이 된다).
+// 액세스 토큰만 인증으로 취급한다 — 리프레시 토큰으로 보호된 경로를 부를 수 없어야 한다.
 class JwtFilterTest {
 
     private JwtProvider jwtProvider;
@@ -35,11 +34,10 @@ class JwtFilterTest {
         SecurityContextHolder.clearContext();
     }
 
-    private Authentication runWithToken(String token, String role, long userId) throws Exception {
+    private Authentication runWithToken(String token, boolean access) throws Exception {
         when(jwtProvider.isValid(token)).thenReturn(true);
-        when(jwtProvider.isAccessToken(token)).thenReturn(true);
-        when(jwtProvider.getRole(token)).thenReturn(role);
-        when(jwtProvider.getUserId(token)).thenReturn(userId);
+        when(jwtProvider.isAccessToken(token)).thenReturn(access);
+        when(jwtProvider.getUserId(token)).thenReturn(1L);
 
         MockHttpServletRequest request = new MockHttpServletRequest("GET", "/api/auth/me");
         request.addHeader("Authorization", "Bearer " + token);
@@ -51,8 +49,8 @@ class JwtFilterTest {
     }
 
     @Test
-    void 사장_토큰은_인증된다() throws Exception {
-        Authentication auth = runWithToken("owner-token", "OWNER", 1L);
+    void 액세스_토큰은_인증된다() throws Exception {
+        Authentication auth = runWithToken("access-token", true);
 
         assertThat(auth).isNotNull();
         assertThat(auth.getPrincipal()).isEqualTo(1L);
@@ -60,9 +58,7 @@ class JwtFilterTest {
     }
 
     @Test
-    void 직원_토큰은_유효해도_인증되지_않는다() throws Exception {
-        Authentication auth = runWithToken("worker-token", "WORKER", 2L);
-
-        assertThat(auth).isNull();
+    void 리프레시_토큰은_인증되지_않는다() throws Exception {
+        assertThat(runWithToken("refresh-token", false)).isNull();
     }
 }

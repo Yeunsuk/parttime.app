@@ -6,7 +6,7 @@
 
 - 모든 응답은 `{ "success": boolean, "data": <T|null>, "message": string|null }` 봉투로 감싸진다.
 - 인증이 필요한 요청은 `Authorization: Bearer <accessToken>` 헤더가 필요하다. `signup`/`login`/`refresh`만 예외 — 나머지는 전부 401.
-- **로그인하는 계정은 사장(OWNER)뿐이다.** 직원(WORKER)은 사장이 "직원 추가"로 만드는 데이터일 뿐이라 로그인, 토큰 발급, 토큰 사용이 모두 막혀 있다 (직원 계정의 로그인은 없는 계정과 똑같이 `INVALID_CREDENTIALS`).
+- **계정은 사장뿐이다.** 직원은 계정이 없는 근무지별 이름 항목이라 아이디, 비밀번호, 로그인이 없다. 아래의 `workerId`는 이 직원 항목의 id다.
 - 액세스 토큰이 만료되면 401이 온다. `POST /api/auth/refresh`로 재발급 후 재시도.
 - "사장 전용"인 엔드포인트는 해당 근무지(`workplaceId`)의 소유자가 아니면 403(`ACCESS_DENIED`)이 온다.
 - 날짜/시각은 별다른 명시가 없으면 `yyyy-MM-dd'T'HH:mm:ss` 문자열.
@@ -23,8 +23,8 @@
 | GET | `/me` | 필요 | 내 정보 조회 (콜드스타트 세션 복원용) |
 
 **POST /signup**
-- 요청: `{ email, password, name, ownerAuthCode }` — `ownerAuthCode`가 서버의 `OWNER_AUTH_CODE`와 일치해야 한다. 가입은 항상 사장 계정이다.
-- 응답: `AuthResponse` — `{ accessToken, refreshToken, user: { id, email, name, role }, workplaces }`. 가입 직후라 `workplaces`는 항상 빈 배열.
+- 요청: `{ email, password, name, ownerAuthCode }` — `ownerAuthCode`가 서버의 `OWNER_AUTH_CODE`와 일치해야 한다.
+- 응답: `AuthResponse` — `{ accessToken, refreshToken, user: { id, email, name }, workplaces }`. 가입 직후라 `workplaces`는 항상 빈 배열.
 
 **POST /login**
 - 요청: `{ email, password }`
@@ -35,7 +35,7 @@
 - 응답: `AuthResponse` — 이 응답에서만 `workplaces`가 `null`.
 
 **GET /me**
-- 응답: `UserResponse` — `{ id, email, name, role }`
+- 응답: `UserResponse` — `{ id, email, name }`
 
 ---
 
@@ -49,7 +49,7 @@
 | PATCH | `/{workplaceId}/member-limit` | 사장 전용 | 인원제한 변경 |
 | PATCH | `/{workplaceId}/disabled-hours` | 사장 전용 | 근무기록 시(0~23) 선택지에서 제외할 시간 설정 |
 | PATCH | `/{workplaceId}/enabled-minutes` | 사장 전용 | 근무기록 분(0~59) 선택지 설정 (기본 0, 30) |
-| POST | `/{workplaceId}/members` | 사장 전용 | 직원 추가 (아이디가 없으면 로그인할 수 없는 직원 데이터를 새로 만든다) |
+| POST | `/{workplaceId}/members` | 사장 전용 | 직원 추가 (이름으로) |
 | DELETE | `/{workplaceId}/members/{workerId}` | 사장 전용 | 직원 퇴장 (근무기록은 보존) |
 | PATCH | `/{workplaceId}/members/{workerId}/default-time` | 사장 전용 | 직원별 기본 출퇴근 시각 |
 | PATCH | `/{workplaceId}/members/{workerId}/pay-period` | 사장 전용 | 직원별 정산 시작일 |
@@ -76,7 +76,7 @@
 - 요청: `{ enabledMinutes: number[] }` → 응답: `WorkplaceResponse`
 
 **POST /{workplaceId}/members**
-- 요청: `{ email }` → 응답: `WorkerResponse`
+- 요청: `{ name }` → 응답: `WorkerResponse`. 이름 앞뒤 공백은 버린다. 이 근무지에 같은 이름이 있으면 같은 직원이다 — 소속 중이면 그대로 돌려주고, 내보냈던 직원이면 다시 소속시켜 옛 근무기록이 이어진다.
 
 **PATCH .../default-time**
 - 요청: `{ clockInHour, clockInMinute, clockOutHour, clockOutMinute }` → 응답: `WorkerResponse`

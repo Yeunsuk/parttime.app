@@ -12,7 +12,6 @@ import com.parttime.api.global.exception.ErrorCode;
 import com.parttime.api.global.jwt.JwtProvider;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.mockito.ArgumentCaptor;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.util.ReflectionTestUtils;
 
@@ -28,8 +27,8 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
-// 순수 단위 테스트 — 로그인/가입/리프레시 규칙을 확인한다: 가입과 로그인은 사장 계정만 가능하고
-// (직원은 사장이 추가하는 데이터일 뿐 로그인하지 않는다), 로그인 응답에는 내 근무지 목록이
+// 순수 단위 테스트 — 로그인/가입/리프레시 규칙을 확인한다: 가입에는 사장 인증코드가 필요하고,
+// 로그인 응답에는 내 근무지 목록이
 // 실려 나가며(프론트가 /workplaces/my를 다시 부르지 않게 하려는 것), 리프레시 응답에는 실리지 않는다.
 class AuthServiceTest {
 
@@ -41,7 +40,6 @@ class AuthServiceTest {
     private WorkplaceService workplaceService;
     private AuthService authService;
     private User owner;
-    private User worker;
 
     @BeforeEach
     void setUp() {
@@ -53,14 +51,11 @@ class AuthServiceTest {
         ReflectionTestUtils.setField(authService, "ownerAuthCode", OWNER_CODE);
 
         owner = User.builder()
-            .email("owner@test.com").password("hash").name("사장").role(User.Role.OWNER).build();
+            .email("owner@test.com").password("hash").name("사장").build();
         ReflectionTestUtils.setField(owner, "id", 1L);
-        worker = User.builder()
-            .email("worker@test.com").password("hash").name("직원").role(User.Role.WORKER).build();
-        ReflectionTestUtils.setField(worker, "id", 2L);
 
-        when(jwtProvider.generateToken(1L, "OWNER")).thenReturn("access");
-        when(jwtProvider.generateRefreshToken(1L, "OWNER")).thenReturn("refresh");
+        when(jwtProvider.generateToken(1L)).thenReturn("access");
+        when(jwtProvider.generateRefreshToken(1L)).thenReturn("refresh");
     }
 
     private LoginRequest loginRequest(String email, String password) {
@@ -93,19 +88,7 @@ class AuthServiceTest {
     }
 
     @Test
-    void 직원_계정은_비밀번호가_맞아도_로그인할_수_없다() {
-        when(userRepository.findByEmail("worker@test.com")).thenReturn(Optional.of(worker));
-        when(passwordEncoder.matches("pw", "hash")).thenReturn(true);
-
-        assertThatThrownBy(() -> authService.login(loginRequest("worker@test.com", "pw")))
-            .isInstanceOfSatisfying(BusinessException.class,
-                e -> assertThat(e.getErrorCode()).isEqualTo(ErrorCode.INVALID_CREDENTIALS));
-        // 없는 계정과 똑같이 응답한다 — 비밀번호 검증까지 가지도 않는다.
-        verify(passwordEncoder, never()).matches(any(), any());
-    }
-
-    @Test
-    void 회원가입은_항상_사장_계정으로_만들어지고_근무지_목록은_빈_배열이다() {
+    void 회원가입_응답의_근무지_목록은_빈_배열이다() {
         when(userRepository.existsByEmail("new@test.com")).thenReturn(false);
         when(passwordEncoder.encode("pw1234")).thenReturn("hash");
         when(userRepository.save(any(User.class))).thenAnswer(inv -> {
@@ -116,9 +99,7 @@ class AuthServiceTest {
 
         AuthResponse res = authService.signup(signupRequest(OWNER_CODE));
 
-        ArgumentCaptor<User> saved = ArgumentCaptor.forClass(User.class);
-        verify(userRepository).save(saved.capture());
-        assertThat(saved.getValue().getRole()).isEqualTo(User.Role.OWNER);
+        verify(userRepository).save(any(User.class));
         assertThat(res.getWorkplaces()).isEmpty();
         verifyNoInteractions(workplaceService);
     }
@@ -149,14 +130,14 @@ class AuthServiceTest {
     }
 
     @Test
-    void 직원의_리프레시_토큰으로는_새_토큰을_받을_수_없다() {
-        when(jwtProvider.isValid("worker-refresh")).thenReturn(true);
-        when(jwtProvider.isRefreshToken("worker-refresh")).thenReturn(true);
-        when(jwtProvider.getUserId("worker-refresh")).thenReturn(2L);
-        when(userRepository.findById(2L)).thenReturn(Optional.of(worker));
+    void 지워진_계정의_리프레시_토큰으로는_새_토큰을_받을_수_없다() {
+        when(jwtProvider.isValid("gone-refresh")).thenReturn(true);
+        when(jwtProvider.isRefreshToken("gone-refresh")).thenReturn(true);
+        when(jwtProvider.getUserId("gone-refresh")).thenReturn(2L);
+        when(userRepository.findById(2L)).thenReturn(Optional.empty());
 
-        assertThatThrownBy(() -> authService.refresh("worker-refresh"))
+        assertThatThrownBy(() -> authService.refresh("gone-refresh"))
             .isInstanceOfSatisfying(BusinessException.class,
-                e -> assertThat(e.getErrorCode()).isEqualTo(ErrorCode.INVALID_REFRESH_TOKEN));
+                e -> assertThat(e.getErrorCode()).isEqualTo(ErrorCode.USER_NOT_FOUND));
     }
 }

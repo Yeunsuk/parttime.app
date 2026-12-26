@@ -77,10 +77,10 @@ class MemberManagement extends _$MemberManagement {
   @override
   AsyncValue<void> build() => const AsyncData(null);
 
-  Future<void> addMember(int workplaceId, String employeeId) async {
+  Future<void> addMember(int workplaceId, String name) async {
     state = const AsyncLoading();
     state = await AsyncValue.guard(
-      () => ref.read(workplaceRepositoryProvider).addMember(workplaceId, employeeId),
+      () => ref.read(workplaceRepositoryProvider).addMember(workplaceId, name),
     );
     _invalidateIfSuccess(workplaceId);
   }

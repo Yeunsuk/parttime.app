@@ -9,7 +9,6 @@ abstract class UserModel with _$UserModel {
     required int id,
     required String email,
     required String name,
-    required String role, // 'OWNER' | 'WORKER'
   }) = _UserModel;
 
   factory UserModel.fromJson(Map<String, dynamic> json) =>

@@ -34,26 +34,27 @@
 Spring Boot 진입점. `main()`에서 JVM 기본 타임존을 `Asia/Seoul`로 고정한 뒤 앱을 실행합니다 — 컨테이너의 OS 기본 타임존이 UTC일 수 있어(`LocalDateTime.now()`가 그걸 따라감), 근무 시각이 한국 시간 기준으로 계산/표시되도록 하기 위함입니다.
 
 ### `domain/auth` — 회원가입/로그인/세션
-계정 자체를 다루는 도메인. **로그인하는 계정은 사장(OWNER)뿐이다** — 직원(WORKER)은 사장이 직원 추가로 만드는 데이터일 뿐이라 가입, 로그인, 토큰 발급/사용이 모두 막혀 있다.
+계정 자체를 다루는 도메인. **계정은 사장뿐이다** — 직원은 계정이 아니라 `Worker`(근무지별 이름)라서 로그인할 대상이 없다.
 
 - `controller/AuthController.java` — 회원가입/로그인/토큰갱신/내 정보 조회 엔드포인트
-- `service/AuthService.java` — 회원가입(항상 사장 계정, 사장 인증코드 필수), 로그인(직원 계정은 없는 계정과 같은 응답으로 거부), 리프레시 토큰으로 재발급(직원 토큰은 거부), 내 정보 조회. JWT 발급도 여기서 처리
+- `service/AuthService.java` — 회원가입(사장 인증코드 필수), 로그인, 리프레시 토큰으로 재발급, 내 정보 조회. JWT 발급도 여기서 처리
 - `repository/UserRepository.java` — 이메일(로그인 ID) 기준 조회/중복 확인
 - `dto/LoginRequest.java` — 로그인 요청 바디 (email, password)
 - `dto/SignupRequest.java` — 회원가입 요청 바디 (email, password, name, 사장 인증코드)
 - `dto/RefreshTokenRequest.java` — 토큰 재발급 요청 바디
-- `dto/UserResponse.java` — User 엔티티 → 클라이언트용 응답 (id/email/name/role)
+- `dto/UserResponse.java` — User 엔티티 → 클라이언트용 응답 (id/email/name)
 - `dto/AuthResponse.java` — 로그인/회원가입/갱신 성공 응답 (access/refresh 토큰 + 사용자 정보)
 
 ### `domain/workplace` — 근무지·소속 관리
 근무지 생성, 사장-근로자 소속관계, 인원제한, 직원 추가/퇴장을 다루는 도메인. 이 폴더는 "누가 어느 근무지에 속해있는가"에 대한 관리를 담당합니다.
 
 - `controller/WorkplaceController.java` — 근무지 생성/내 근무지 목록/소속 근로자 목록/인원제한 변경/직원 추가·퇴장 엔드포인트
-- `service/WorkplaceService.java` — 근무지 생성, 내 근무지 조회, 인원제한 변경(현재 인원보다 낮게는 불가), 직원 추가(아이디가 없으면 아무도 모르는 무작위 비밀번호로 직원 계정을 만든다 — 직원은 로그인하지 않으므로) 및 퇴장(소속만 해제, 근무기록은 보존) 로직
+- `service/WorkplaceService.java` — 근무지 생성, 내 근무지 조회, 인원제한 변경(현재 인원보다 낮게는 불가), 직원 추가(근무지 안에서 같은 이름은 같은 사람) 및 퇴장(소속만 해제, 직원 이름과 근무기록은 보존) 로직
 - `repository/WorkplaceRepository.java` — 사장별 근무지 조회
+- `repository/WorkerRepository.java` — 근무지 안에서 이름으로 직원 찾기
 - `repository/WorkplaceMemberRepository.java` — 근무지-근로자 소속관계 조회(이름순 정렬)/카운트
 - `dto/CreateWorkplaceRequest.java` — 근무지 생성 요청 (이름, 시급)
-- `dto/AddMemberRequest.java` — 사장이 아이디로 직원을 추가할 때의 요청
+- `dto/AddMemberRequest.java` — 사장이 이름으로 직원을 추가할 때의 요청
 - `dto/UpdateMemberLimitRequest.java` — 인원제한 변경 요청
 - `dto/WorkerResponse.java` — 근로자를 근무지 소속원 목록용으로 간단 변환 (id/name)
 - `dto/WorkplaceResponse.java` — Workplace → 클라이언트 응답 (시급/사장이름/인원제한 포함)
@@ -80,15 +81,17 @@ Spring Boot 진입점. `main()`에서 JVM 기본 타임존을 `Asia/Seoul`로 �
 
 ### `entity` — JPA 엔티티 (도메인 무관, flat)
 
-- `User.java` — 계정 (email=로그인 ID, password=해시, name, role: OWNER/WORKER)
+- `User.java` — 사장 계정 (email=로그인 ID, password=해시, name)
+- `Worker.java` — 직원 (workplace, name). 계정이 아니며 (근무지, 이름)이 유일하다. 내보내도 남아서 근무기록이 계속 가리킨다
 - `Workplace.java` — 근무지 (owner, name, hourlyWage, memberLimit — null이면 `getMemberLimitOrDefault()`로 7 취급)
-- `WorkplaceMember.java` — 근무지-근로자 소속관계 (조인 엔티티)
+- `WorkplaceMember.java` — 현재 소속 중인 직원과 직원별 설정(기본 시각, 정산일, 정산방식, 요일)
 - `WorkRecord.java` — 근무 기록. `modify()`(사장 수정/추가 겸용) 도메인 메서드 안에서 시급×근무시간으로 급여를 계산함
 - `WorkLog.java` — 활동 로그. `workRecordId`는 FK로 강하게 묶지 않은 참조값이라, 원본 `WorkRecord`가 삭제돼도 로그는 그대로 남음
 
 ### `global/config`
 
 - `JpaConfig.java` — `@EnableJpaAuditing` (엔티티의 `@CreatedDate` 자동 채움 활성화)
+- `SchemaGuard.java` — 직원 계정 이전(`deploy/migrate-workers.sql`)을 하지 않은 DB면 웹 서버가 열리기 전에 기동을 멈춤
 - `SecurityConfig.java` — Security 설정: CSRF 비활성화, CORS 전체 허용(Bearer 토큰 기반이라 쿠키 CSRF 리스크 없음), 세션 무상태(stateless), `JwtFilter` 등록, `signup`/`login`/`refresh`만 인증 예외(그 외 `/api/**`는 전부 인증 필요, 토큰이 없거나 만료/무효면 스프링 기본값인 403이 아니라 **401** — 프론트가 401일 때만 리프레시 토큰으로 재발급하기 때문), 웹앱 정적 리소스 경로는 인증 없이 허용
 
 ### `global/exception`
@@ -100,7 +103,7 @@ Spring Boot 진입점. `main()`에서 JVM 기본 타임존을 `Asia/Seoul`로 �
 ### `global/jwt`
 
 - `JwtProperties.java` — `application.yml`의 `jwt.*` 프로퍼티(시크릿, 만료시간) 바인딩
-- `JwtProvider.java` — access/refresh 토큰 발급·검증, 클레임(userId/role/type) 추출
+- `JwtProvider.java` — access/refresh 토큰 발급·검증, 클레임(userId/type) 추출
 - `JwtFilter.java` — `Authorization: Bearer` 헤더의 access 토큰을 검증해 `SecurityContextHolder`에 인증 정보(principal=userId) 세팅. refresh 토큰은 여기서 거부됨
 
 ### `global/logging`

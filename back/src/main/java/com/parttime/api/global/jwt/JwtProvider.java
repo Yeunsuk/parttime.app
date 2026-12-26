@@ -21,18 +21,17 @@ public class JwtProvider {
         );
     }
 
-    public String generateToken(Long userId, String role) {
-        return buildToken(userId, role, jwtProperties.getExpiration(), "access");
+    public String generateToken(Long userId) {
+        return buildToken(userId, jwtProperties.getExpiration(), "access");
     }
 
-    public String generateRefreshToken(Long userId, String role) {
-        return buildToken(userId, role, jwtProperties.getRefreshExpiration(), "refresh");
+    public String generateRefreshToken(Long userId) {
+        return buildToken(userId, jwtProperties.getRefreshExpiration(), "refresh");
     }
 
-    private String buildToken(Long userId, String role, long expirationMs, String type) {
+    private String buildToken(Long userId, long expirationMs, String type) {
         return Jwts.builder()
             .subject(String.valueOf(userId))
-            .claim("role", role)
             .claim("type", type)
             .issuedAt(new Date())
             .expiration(new Date(System.currentTimeMillis() + expirationMs))
@@ -67,9 +66,5 @@ public class JwtProvider {
 
     public Long getUserId(String token) {
         return Long.valueOf(getClaims(token).getSubject());
-    }
-
-    public String getRole(String token) {
-        return getClaims(token).get("role", String.class);
     }
 }

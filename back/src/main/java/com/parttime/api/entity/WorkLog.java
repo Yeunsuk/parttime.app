@@ -28,8 +28,9 @@ public class WorkLog {
     private Workplace workplace;
 
     @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "worker_id", nullable = false)
-    private User worker;
+    @JoinColumn(name = "worker_id", nullable = false,
+        foreignKey = @ForeignKey(name = "fk_work_logs_worker"))
+    private Worker worker;
 
     // 이 이벤트를 발생시킨 사람 (근무기록을 추가/수정/삭제한 사장)
     @ManyToOne(fetch = FetchType.LAZY)
@@ -59,7 +60,7 @@ public class WorkLog {
     public enum Action { RECORD_ADDED, RECORD_MODIFIED, RECORD_DELETED }
 
     @Builder
-    public WorkLog(Workplace workplace, User worker, User actor, Long workRecordId,
+    public WorkLog(Workplace workplace, Worker worker, User actor, Long workRecordId,
                     LocalDate recordDate, Action action, String message) {
         this.workplace = workplace;
         this.worker = worker;

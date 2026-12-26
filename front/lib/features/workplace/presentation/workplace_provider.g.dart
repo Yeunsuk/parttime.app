@@ -167,7 +167,7 @@ final class MemberManagementProvider
   }
 }
 
-String _$memberManagementHash() => r'cab8e59775cbfc6d95e75dd798ac22ab38b88262';
+String _$memberManagementHash() => r'fc9a70e1c9d694f499e64d7bb6af7c7564be6817';
 
 abstract class _$MemberManagement extends $Notifier<AsyncValue<void>> {
   AsyncValue<void> build();

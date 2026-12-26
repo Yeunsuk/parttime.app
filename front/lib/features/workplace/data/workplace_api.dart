@@ -61,11 +61,11 @@ class WorkplaceApi {
     return WorkplaceModel.fromJson(res.data as Map<String, dynamic>);
   }
 
-  // 직원 추가 (사장 전용): 아이디가 있으면 그 계정을, 없으면 기본 비밀번호로 새 계정을 만들어 추가
-  Future<WorkerModel> addMember(int workplaceId, String employeeId) async {
+  // 직원 추가 (사장 전용): 이 근무지에 같은 이름이 있으면 그 직원을 다시 소속시킨다
+  Future<WorkerModel> addMember(int workplaceId, String name) async {
     final res = await _dio.post(
       '/workplaces/$workplaceId/members',
-      data: {'email': employeeId},
+      data: {'name': name},
     );
     return WorkerModel.fromJson(res.data as Map<String, dynamic>);
   }

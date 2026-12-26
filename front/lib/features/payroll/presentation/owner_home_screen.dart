@@ -699,13 +699,13 @@ Future<void> _showAddMemberDialog(
   WidgetRef ref,
   int workplaceId,
 ) async {
-  final employeeId = await showDialog<String>(
+  final name = await showDialog<String>(
     context: context,
     builder: (_) => const _AddMemberInputDialog(),
   );
-  if (employeeId == null || employeeId.isEmpty || !context.mounted) return;
+  if (name == null || name.isEmpty || !context.mounted) return;
 
-  await ref.read(memberManagementProvider.notifier).addMember(workplaceId, employeeId);
+  await ref.read(memberManagementProvider.notifier).addMember(workplaceId, name);
 
   if (!context.mounted) return;
   final result = ref.read(memberManagementProvider);
@@ -752,7 +752,7 @@ class _AddMemberInputDialogState extends State<_AddMemberInputDialog> {
         controller: _ctrl,
         autofocus: true,
         decoration: const InputDecoration(
-          labelText: '아이디',
+          labelText: '이름',
         ),
       ),
       actions: [

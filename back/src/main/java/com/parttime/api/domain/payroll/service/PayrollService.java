@@ -8,12 +8,14 @@ import com.parttime.api.domain.payroll.dto.SettlementResponse;
 import com.parttime.api.domain.worklog.repository.WorkLogRepository;
 import com.parttime.api.domain.worklog.service.WorkLogService;
 import com.parttime.api.domain.workrecord.repository.WorkRecordRepository;
+import com.parttime.api.domain.workplace.repository.WorkerRepository;
 import com.parttime.api.domain.workplace.repository.WorkplaceMemberRepository;
 import com.parttime.api.domain.workplace.repository.WorkplaceRepository;
 import com.parttime.api.entity.PaymentType;
 import com.parttime.api.entity.User;
 import com.parttime.api.entity.WorkLog;
 import com.parttime.api.entity.WorkRecord;
+import com.parttime.api.entity.Worker;
 import com.parttime.api.entity.Workplace;
 import com.parttime.api.entity.WorkplaceMember;
 import com.parttime.api.global.exception.BusinessException;
@@ -46,6 +48,7 @@ public class PayrollService {
     private final WorkplaceRepository workplaceRepository;
     private final WorkplaceMemberRepository workplaceMemberRepository;
     private final UserRepository userRepository;
+    private final WorkerRepository workerRepository;
     private final WorkLogService workLogService;
     private final WorkLogRepository workLogRepository;
 
@@ -129,15 +132,15 @@ public class PayrollService {
             new ArrayList<>(buildDetailResponses(records, loadModifiedRecordIds(records)));
 
         Set<LocalDate> deletedDates = workLogRepository
-            .findByWorkerIdAndActionAndRecordDateBetween(
-                workerId, WorkLog.Action.RECORD_DELETED, ym.atDay(1), ym.atEndOfMonth())
+            .findByWorkplaceIdAndWorkerIdAndActionAndRecordDateBetween(
+                workplaceId, workerId, WorkLog.Action.RECORD_DELETED, ym.atDay(1), ym.atEndOfMonth())
             .stream()
             .map(WorkLog::getRecordDate)
             .collect(Collectors.toSet());
 
         if (!deletedDates.isEmpty()) {
-            User worker = userRepository.findById(workerId)
-                .orElseThrow(() -> new BusinessException(ErrorCode.USER_NOT_FOUND));
+            Worker worker = workerRepository.findById(workerId)
+                .orElseThrow(() -> new BusinessException(ErrorCode.WORKPLACE_MEMBER_NOT_FOUND));
             for (LocalDate d : deletedDates) {
                 responses.add(PayrollDetailResponse.deletionOnlyPlaceholder(
                     workerId, worker.getName(), d));
@@ -151,7 +154,7 @@ public class PayrollService {
     // 근무기록 추가(addRecord)도 내부적으로 modify()를 재사용해 isModified가 항상
     // true가 되므로, isModified만으로는 "근무생성"과 "근무수정"을 구분할 수 없어
     // RECORD_MODIFIED 로그가 실제로 남았는지를 따로 확인한다. 이 로그가 없으면(사장이
-    // 근무생성으로 만들었든, 직원이 직접 출퇴근을 찍었든) "생성됨"으로 취급한다.
+    // 근무생성으로 만들었으면) "생성됨"으로 취급한다.
     private Set<Long> loadModifiedRecordIds(List<WorkRecord> records) {
         List<Long> recordIds = records.stream().map(WorkRecord::getId).toList();
         if (recordIds.isEmpty()) return Set.of();
@@ -216,8 +219,7 @@ public class PayrollService {
             .findByWorkplaceIdAndWorkerId(workplaceId, workerId)
             .orElseThrow(() -> new BusinessException(ErrorCode.ACCESS_DENIED));
 
-        User worker = userRepository.findById(workerId)
-            .orElseThrow(() -> new BusinessException(ErrorCode.USER_NOT_FOUND));
+        Worker worker = member.getWorker();
         User owner = userRepository.findById(ownerId)
             .orElseThrow(() -> new BusinessException(ErrorCode.USER_NOT_FOUND));
 

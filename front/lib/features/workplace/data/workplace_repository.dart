@@ -67,9 +67,9 @@ class WorkplaceRepository {
     }
   }
 
-  Future<WorkerModel> addMember(int workplaceId, String employeeId) async {
+  Future<WorkerModel> addMember(int workplaceId, String name) async {
     try {
-      return await _api.addMember(workplaceId, employeeId);
+      return await _api.addMember(workplaceId, name);
     } on DioException catch (e) {
       throw _handleDioError(e);
     }

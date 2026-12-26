@@ -12,23 +12,23 @@ import com.parttime.api.domain.workplace.dto.UpdateWorkingDaysRequest;
 import com.parttime.api.domain.workplace.dto.WorkerResponse;
 import com.parttime.api.domain.workplace.dto.WorkplaceResponse;
 import com.parttime.api.domain.workplace.dto.UpdateMemberLimitRequest;
+import com.parttime.api.domain.workplace.repository.WorkerRepository;
 import com.parttime.api.domain.workplace.repository.WorkplaceMemberRepository;
 import com.parttime.api.domain.workplace.repository.WorkplaceRepository;
 import com.parttime.api.entity.PaymentType;
 import com.parttime.api.entity.User;
+import com.parttime.api.entity.Worker;
 import com.parttime.api.entity.Workplace;
 import com.parttime.api.entity.WorkplaceMember;
 import com.parttime.api.global.exception.BusinessException;
 import com.parttime.api.global.exception.ErrorCode;
 import lombok.RequiredArgsConstructor;
-import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
-import java.util.UUID;
 
 @Service
 @RequiredArgsConstructor
@@ -37,7 +37,7 @@ public class WorkplaceService {
     private final WorkplaceRepository workplaceRepository;
     private final WorkplaceMemberRepository workplaceMemberRepository;
     private final UserRepository userRepository;
-    private final PasswordEncoder passwordEncoder;
+    private final WorkerRepository workerRepository;
 
     // 근무지 생성 (사장)
     @Transactional
@@ -115,37 +115,31 @@ public class WorkplaceService {
         return new WorkplaceResponse(workplace);
     }
 
-    // 직원 추가 (사장 전용). 아이디가 이미 있으면 그 계정을 추가하고, 없으면 새 WORKER 계정을
-    // 만들어 추가한다. 직원은 로그인하지 않으므로(로그인/토큰 모두 OWNER만 허용) 비밀번호는
-    // 아무도 모르는 무작위 값으로 채운다 — 소스에 고정 비밀번호를 남기지 않기 위함이다.
+    // 직원 추가 (사장 전용). 직원은 이 근무지 안의 이름일 뿐이다. 같은 이름이 이미 있으면
+    // (내보낸 직원 포함) 같은 사람으로 보고 다시 소속시켜 옛 근무기록이 이어지게 한다.
     @Transactional
     public WorkerResponse addMember(Long ownerId, Long workplaceId, AddMemberRequest req) {
         Workplace workplace = getOwnedWorkplace(ownerId, workplaceId);
+        String name = req.getName().trim();
 
-        User worker = userRepository.findByEmail(req.getEmail())
-            .map(existing -> {
-                if (existing.getRole() != User.Role.WORKER) {
-                    throw new BusinessException(ErrorCode.CANNOT_ADD_OWNER_AS_WORKER);
-                }
-                return existing;
-            })
-            .orElseGet(() -> userRepository.save(User.builder()
-                .email(req.getEmail())
-                .password(passwordEncoder.encode(UUID.randomUUID().toString()))
-                .name(req.getEmail())
-                .role(User.Role.WORKER)
-                .build()));
-
-        Optional<WorkplaceMember> existing = workplaceMemberRepository
-            .findByWorkplaceIdAndWorkerId(workplace.getId(), worker.getId());
-        if (existing.isPresent()) {
-            return new WorkerResponse(existing.get()); // 이미 소속된 경우 그냥 반환
+        Optional<Worker> known = workerRepository.findByWorkplaceIdAndName(workplace.getId(), name);
+        if (known.isPresent()) {
+            Optional<WorkplaceMember> member = workplaceMemberRepository
+                .findByWorkplaceIdAndWorkerId(workplace.getId(), known.get().getId());
+            if (member.isPresent()) {
+                return new WorkerResponse(member.get()); // 이미 소속된 경우 그냥 반환
+            }
         }
 
         long currentCount = workplaceMemberRepository.countByWorkplaceId(workplace.getId());
         if (currentCount >= workplace.getMemberLimitOrDefault()) {
             throw new BusinessException(ErrorCode.WORKPLACE_MEMBER_LIMIT_EXCEEDED);
         }
+
+        Worker worker = known.orElseGet(() -> workerRepository.save(Worker.builder()
+            .workplace(workplace)
+            .name(name)
+            .build()));
 
         WorkplaceMember member = WorkplaceMember.builder()
             .workplace(workplace)

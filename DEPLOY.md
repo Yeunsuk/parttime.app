@@ -151,13 +151,22 @@ gunzip -c backups/db-YYYY-MM-DD.sql.gz | docker compose exec -T db sh -c 'psql -
 docker compose start app
 ```
 
+**직원 계정 이전(아래 절) 전에 만든 백업**은 그대로 복원되지 않는다(`workers` 테이블이 걸려서 아무것도 바뀌지 않고 실패한다). 앱을 멈춘 뒤 먼저 `workers`를 지우고 복원한다. 새 버전을 계속 쓰려면 복원 후 이전 SQL을 다시 실행한다.
+
+```bash
+docker compose exec db sh -c 'psql -U "$POSTGRES_USER" "$POSTGRES_DB" -c "DROP TABLE IF EXISTS workers CASCADE"'
+```
+
 다른 서버의 덤프를 가져올 때는 `pg_dump --no-owner --no-privileges`로 받으면 계정 이름이 달라도 복원이 된다.
 
 ## DB 스키마 정리 (초대코드 제거 후 한 번)
 
 이 프로젝트는 마이그레이션 도구 없이 `ddl-auto: update`만 쓰는데, 이 설정은 **컬럼을 지워주지 않는다.** 초대코드 기능을 없애면서 엔티티에서 `inviteCode`가 빠졌지만 DB의 `workplaces.invite_code`는 `NOT NULL`로 남아 있어서, 그대로 두면 **새 근무지를 만들 때 오류가 난다**(이미 있는 근무지는 영향 없음). 새 버전을 **배포한 뒤에** 한 번 실행한다. 배포 전에 지우면 옛 버전 앱이 그 컬럼을 읽다가 깨진다.
 
+아래 명령은 `docker-compose.yml`이 있는 서버의 `~/app`에서 실행한다. 다른 폴더에서 실행하면 `no configuration file provided`가 난다.
+
 ```bash
+cd ~/app
 docker compose exec db sh -c 'psql -U "$POSTGRES_USER" "$POSTGRES_DB" -c "ALTER TABLE workplaces DROP COLUMN IF EXISTS invite_code"'
 ```
 
@@ -168,6 +177,48 @@ echo "DELETE FROM work_logs WHERE action IN ('CLOCK_IN', 'CLOCK_OUT')" | docker 
 ```
 
 **이 변경 이전에 만든 백업을 복원하면** `invite_code` 컬럼이 되살아난다. 복원 후 위 `ALTER TABLE`을 다시 실행해라.
+
+## 직원 계정 이전 (한 번)
+
+직원을 로그인 계정(`users`)에서 근무지별 이름(`workers`)으로 옮기는 버전부터는 `deploy/migrate-workers.sql`을 한 번 실행해야 한다. **직원 계정 행을 삭제하므로 백업 없이는 되돌릴 수 없다.** 이전하지 않은 DB에서는 새 앱이 `DB migration required` 로그를 남기고 기동하지 않으므로, push한 뒤 SQL을 실행할 때까지 사이트가 내려가 있다. 명령은 모두 서버의 `~/app`에서 실행한다.
+
+1. **push 하기 전에** 백업하고, 7일 순환에 지워지지 않게 사본을 따로 둔다.
+
+```bash
+docker compose exec backup bash /usr/local/bin/backup.sh once
+```
+
+```bash
+cp "$(ls -t backups/db-*.sql.gz | head -1)" ~/pre-workers.sql.gz
+```
+
+2. `main`에 push하고 Actions 배포가 끝나기를 기다린다. 이전 SQL 파일도 이때 `~/app`에 올라온다.
+
+3. 기동에 실패해 재시작을 반복 중인 앱을 먼저 멈춘 뒤 이전한다. 한 트랜잭션이라 중간에 실패하면 아무것도 바뀌지 않는다.
+
+```bash
+docker compose stop app
+```
+
+```bash
+docker compose exec -T db sh -c 'psql -v ON_ERROR_STOP=1 --single-transaction -U "$POSTGRES_USER" "$POSTGRES_DB" -f -' < migrate-workers.sql
+```
+
+마지막에 `owners`, `workers`, `members`, `records`, `wage_total` 표가 나오면 성공이다.
+
+4. 앱을 다시 띄우고 확인한다.
+
+```bash
+docker compose start app
+```
+
+```bash
+docker compose logs --tail 30 app
+```
+
+되돌리려면: 앱을 멈추고 위 "복원" 절대로 `workers`를 지운 뒤 `~/pre-workers.sql.gz`를 복원하고, 이 변경 커밋을 revert해서 push한다. 이상이 없으면 사본(개인정보 포함)은 나중에 지운다.
+
+이전 규칙: 직원 id는 그대로 유지된다. 한 직원이 여러 근무지에 있었으면 두 번째 근무지부터 새 id를 받는다. 한 근무지에 같은 이름이 둘이면 뒤쪽 이름에 `(아이디)`가 붙는다. 어느 근무지에도 소속과 기록이 없는 직원 계정은 그냥 삭제된다. 옛 `CLOCK_IN`/`CLOCK_OUT` 로그도 함께 삭제된다.
 
 ## 수동 재배포와 확인
 

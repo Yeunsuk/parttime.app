@@ -23,8 +23,9 @@ public class WorkRecord {
     private Workplace workplace;
 
     @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "worker_id", nullable = false)
-    private User worker;
+    @JoinColumn(name = "worker_id", nullable = false,
+        foreignKey = @ForeignKey(name = "fk_work_records_worker"))
+    private Worker worker;
 
     @Column(nullable = false)
     private LocalDateTime clockIn;
@@ -54,7 +55,7 @@ public class WorkRecord {
     private LocalDateTime createdAt;
 
     @Builder
-    public WorkRecord(Workplace workplace, User worker, LocalDateTime clockIn,
+    public WorkRecord(Workplace workplace, Worker worker, LocalDateTime clockIn,
                        PaymentType paymentType, Double recordCount) {
         this.workplace = workplace;
         this.worker = worker;

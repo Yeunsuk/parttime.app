@@ -16,7 +16,6 @@ public enum ErrorCode {
     ACCESS_DENIED(HttpStatus.FORBIDDEN, "권한이 없습니다."),
     WORKPLACE_MEMBER_LIMIT_EXCEEDED(HttpStatus.CONFLICT, "근무지 인원이 가득 찼습니다."),
     INVALID_OWNER_AUTH_CODE(HttpStatus.BAD_REQUEST, "사장 인증코드가 올바르지 않습니다."),
-    CANNOT_ADD_OWNER_AS_WORKER(HttpStatus.BAD_REQUEST, "사장 계정은 근로자로 추가할 수 없습니다."),
     WORKPLACE_MEMBER_NOT_FOUND(HttpStatus.NOT_FOUND, "해당 근로자가 이 근무지 소속이 아닙니다."),
     MEMBER_LIMIT_BELOW_CURRENT_COUNT(HttpStatus.BAD_REQUEST, "현재 인원보다 적은 수로 설정할 수 없습니다."),
     ACCOUNT_NOT_FOUND(HttpStatus.NOT_FOUND, "계좌를 찾을 수 없습니다."),

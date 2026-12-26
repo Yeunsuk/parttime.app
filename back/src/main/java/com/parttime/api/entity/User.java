@@ -7,6 +7,7 @@ import org.springframework.data.jpa.domain.support.AuditingEntityListener;
 
 import java.time.LocalDateTime;
 
+// 로그인하는 계정 — 사장뿐이다. 직원은 계정이 아니라 Worker(근무지별 이름)다.
 @Entity
 @Table(name = "users")
 @Getter
@@ -27,20 +28,13 @@ public class User {
     @Column(nullable = false)
     private String name;
 
-    @Enumerated(EnumType.STRING)
-    @Column(nullable = false)
-    private Role role;
-
     @CreatedDate
     private LocalDateTime createdAt;
 
-    public enum Role { OWNER, WORKER }
-
     @Builder
-    public User(String email, String password, String name, Role role) {
+    public User(String email, String password, String name) {
         this.email = email;
         this.password = password;
         this.name = name;
-        this.role = role;
     }
 }
